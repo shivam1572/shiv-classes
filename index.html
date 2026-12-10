@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -48,15 +49,155 @@
       white-space: nowrap;
     }
     @media print {
-      .no-print { display: none !important; }
-      body { background: #ffffff !important; }
-      .watermark-layer::before { color: rgba(79, 70, 229, 0.08) !important; }
-      .print-sheet { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+      .no-print, #root, #customModal, #toastBox { display: none !important; }
+      body { background: #ffffff !important; margin: 0 !important; padding: 0 !important; }
+      .watermark-layer::before { display: none !important; }
+      #printOnlyArea { display: block !important; position: static !important; width: 100% !important; }
+      .print-sheet { box-shadow: none !important; border: 1px solid #cbd5e1 !important; page-break-inside: avoid; }
+    }
+
+    /* Dark Mode Theme Overrides (Preserves printable sheets & gradients) */
+    html.dark body {
+      background-color: #020617 !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark .watermark-layer::before {
+      color: rgba(129, 140, 248, 0.06);
+    }
+    html.dark header {
+      background-color: rgba(15, 23, 42, 0.92) !important;
+      border-color: #1e293b !important;
+    }
+    html.dark .bg-white {
+      background-color: #0f172a !important;
+      color: #f1f5f9 !important;
+    }
+    html.dark .bg-slate-50,
+    html.dark .bg-slate-100 {
+      background-color: #1e293b !important;
+      color: #e2e8f0 !important;
+    }
+    html.dark .bg-slate-200\/70 {
+      background-color: #334155 !important;
+    }
+    html.dark .border-slate-100,
+    html.dark .border-slate-200,
+    html.dark .border-slate-200\/80,
+    html.dark .border-slate-300,
+    html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+      border-color: #334155 !important;
+    }
+    html.dark .text-slate-900,
+    html.dark .text-slate-800 {
+      color: #f8fafc !important;
+    }
+    html.dark .text-slate-700,
+    html.dark .text-slate-600 {
+      color: #cbd5e1 !important;
+    }
+    html.dark .text-slate-500,
+    html.dark .text-slate-400 {
+      color: #94a3b8 !important;
+    }
+    html.dark input,
+    html.dark select,
+    html.dark textarea {
+      background-color: #1e293b !important;
+      color: #f8fafc !important;
+      border-color: #475569 !important;
+    }
+    html.dark input::placeholder,
+    html.dark textarea::placeholder {
+      color: #94a3b8 !important;
+    }
+    html.dark .hover\:bg-slate-50:hover,
+    html.dark .hover\:bg-slate-100:hover,
+    html.dark .hover\:bg-slate-200:hover {
+      background-color: #334155 !important;
+    }
+
+    /* Dark Mode Soft Tinted Surfaces & Badges (High Contrast + Sleek UI) */
+    html.dark .bg-indigo-50,
+    html.dark .bg-indigo-50\/60,
+    html.dark .bg-indigo-50\/70,
+    html.dark .bg-indigo-100 {
+      background-color: rgba(79, 70, 229, 0.22) !important;
+      border-color: rgba(129, 140, 248, 0.35) !important;
+    }
+    html.dark .bg-sky-100 {
+      background-color: rgba(14, 165, 233, 0.22) !important;
+      border-color: rgba(56, 189, 248, 0.35) !important;
+    }
+    html.dark .bg-emerald-50,
+    html.dark .bg-emerald-100 {
+      background-color: rgba(16, 185, 129, 0.20) !important;
+      border-color: rgba(52, 211, 153, 0.35) !important;
+    }
+    html.dark .bg-amber-50,
+    html.dark .bg-amber-100 {
+      background-color: rgba(245, 158, 11, 0.20) !important;
+      border-color: rgba(251, 191, 36, 0.35) !important;
+    }
+    html.dark .bg-rose-50,
+    html.dark .bg-rose-50\/40,
+    html.dark .bg-rose-50\/90,
+    html.dark .bg-rose-100 {
+      background-color: rgba(244, 63, 94, 0.22) !important;
+      border-color: rgba(251, 113, 133, 0.40) !important;
+    }
+
+    /* Dark Mode Crisp Accent Text Colors */
+    html.dark .text-indigo-600,
+    html.dark .text-indigo-700,
+    html.dark .text-indigo-800,
+    html.dark .text-indigo-900,
+    html.dark .text-indigo-950 {
+      color: #a5b4fc !important;
+    }
+    html.dark .text-sky-700,
+    html.dark .text-sky-800 {
+      color: #7dd3fc !important;
+    }
+    html.dark .text-emerald-600,
+    html.dark .text-emerald-700,
+    html.dark .text-emerald-800 {
+      color: #6ee7b7 !important;
+    }
+    html.dark .text-amber-600,
+    html.dark .text-amber-700,
+    html.dark .text-amber-800,
+    html.dark .text-amber-900 {
+      color: #fcd34d !important;
+    }
+    html.dark .text-rose-600,
+    html.dark .text-rose-700,
+    html.dark .text-rose-800 {
+      color: #fda4af !important;
+    }
+
+    /* Keep Colored CTA Buttons Crisp White Text in Dark Mode */
+    html.dark .bg-indigo-600,
+    html.dark .bg-emerald-600,
+    html.dark .bg-sky-600,
+    html.dark .bg-rose-600 {
+      color: #ffffff !important;
+    }
+    html.dark .bg-amber-400,
+    html.dark .bg-amber-500,
+    html.dark .bg-emerald-500 {
+      color: #0f172a !important;
+    }
+
+    html.dark .print-sheet,
+    html.dark .print-sheet * {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
     }
   </style>
 </head>
 <body class="watermark-layer min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
   <div id="root" class="relative z-10"></div>
+  <div id="printOnlyArea" class="hidden"></div>
 
   <!-- Custom Modal Dialog -->
   <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print">
@@ -102,7 +243,14 @@
     `;
     const PORTAL_PHONE = "917505118283";
     const PORTAL_DISPLAY_PHONE = "+91 7505118283";
-    const STORAGE_KEY = "shiv_classes_portal_data_v1";
+    const STORAGE_KEY = "shiv_classes_portal_data_v2";
+    const THEME_STORAGE_KEY = "shiv_classes_theme_mode_v1";
+
+    // Cross-Device Supabase Cloud Auto-Sync Configuration
+    const SUPABASE_URL = "https://lnvdickuxmcvqvoiqqeg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_G8kE1BO80AJ9z9iXaoD8Fw_r8T7jAk_";
+    const SUPABASE_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/shiv_classes_state`;
+    const SUPABASE_ROW_ID = "shiv_classes_bareilly_main";
 
     const ENTRANCE_EXAMS = [
       {
@@ -197,8 +345,16 @@
       "Entrance"
     ];
 
+    const BOARD_OPTIONS = [
+      "CBSE",
+      "ICSE",
+      "UP Board",
+      "Other"
+    ];
+
     const state = {
       activeView: "home",
+      theme: "light",
       selectedExamId: null,
       loggedInStudentId: null,
       showForgotBox: false,
@@ -211,83 +367,259 @@
       generatedAdminOtp: null,
       adminTopic: "students",
       editingStudentId: null,
+      deletedStudentStack: [],
+      editingTestId: null,
+      editingOmrId: null,
+      cloudSyncStatus: "Synced",
+      lastUpdatedAt: "2026-12-10T12:04:07.879Z",
       attendanceDate: new Date().toISOString().slice(0, 10),
       students: [
         {
-          id: "SC1001",
-          name: "Aarav Sharma",
-          fatherName: "Rajesh Sharma",
+          id: "SC1011",
+          name: "Divyanshu Singh",
+          fatherName: "Dinesh Kumar",
+          board: "CBSE",
+          className: "Class 3rd",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "9412668017",
+          email: "dkglko18@gmail.com",
+          adminPin: "8274",
+          password: "8274",
+          joinDate: "2026-11-18",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 700,
+          lateDays: 0,
+          feeStatus: "Running",
+          feeRemark: "Current month running (No advance fee)"
+        },
+        {
+          id: "SC1010",
+          name: "Shaurya Choudhary",
+          fatherName: "Anil kumar",
+          board: "CBSE",
+          className: "Class 4th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+91 8630115770",
+          email: "",
+          adminPin: "3885",
+          password: "3885",
+          joinDate: "2026-11-21",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 800,
+          lateDays: 0,
+          feeStatus: "Running",
+          feeRemark: "Current month running (No advance fee)"
+        },
+        {
+          id: "SC1009",
+          name: "Kritika Choudhary",
+          fatherName: "Anuj kumar",
+          board: "CBSE",
+          className: "Class 5th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+91 86301 15770",
+          email: "",
+          adminPin: "2252",
+          password: "2252",
+          joinDate: "2026-11-21",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 800,
+          lateDays: 0,
+          feeStatus: "Running",
+          feeRemark: "Current month running (No advance fee)"
+        },
+        {
+          id: "SC1008",
+          name: "Shaurya Choudhary",
+          fatherName: "Shubham Chaudhary",
+          board: "CBSE",
+          className: "Class 2nd",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+91 84398 72705",
+          email: "",
+          adminPin: "6334",
+          password: "6334",
+          joinDate: "2026-11-02",
+          paidDate: "2026-12-07",
+          paymentMode: "Cash",
+          feeAmount: 700,
+          lateDays: 5,
+          feeStatus: "Paid",
+          feeRemark: "1 month completed; paid via Cash"
+        },
+        {
+          id: "SC1007",
+          name: "Chirag Rajput",
+          fatherName: "Rajendra pal",
+          board: "CBSE",
           className: "Class 6th",
           entranceExam: "",
           subjects: ["All Subjects"],
-          mode: "Home Tuition",
-          phone: "919876500101",
-          email: "aarav.parent@example.com",
-          adminPin: "4501",
-          password: "1234",
-          joinDate: "2026-10-05",
-          paidDate: "2026-11-06",
-          paymentMode: "UPI",
-          feeAmount: 2500,
-          lateDays: 0,
-          lateFee: 0,
-          feeStatus: "Paid",
-          feeRemark: "Paid on time via UPI"
-        },
-        {
-          id: "SC1002",
-          name: "Ananya Verma",
-          fatherName: "Sandeep Verma",
-          className: "Entrance",
-          entranceExam: "Sainik School (AISSEE)",
-          subjects: ["Entrance", "Mathematics", "Mental Ability / Reasoning", "English"],
           mode: "Coaching Batch",
-          phone: "919876500102",
-          email: "ananya.parent@example.com",
-          adminPin: "4502",
-          password: "2345",
-          joinDate: "2026-10-20",
+          phone: "+91 95362 80633",
+          email: "",
+          adminPin: "9489",
+          password: "9489",
+          joinDate: "2026-11-02",
           paidDate: "",
           paymentMode: "Pending",
-          feeAmount: 3000,
-          lateDays: 19,
-          lateFee: 190,
+          feeAmount: 900,
+          lateDays: 8,
           feeStatus: "Pending",
           feeRemark: "1 month completed; fee pending"
         },
         {
-          id: "SC1003",
-          name: "Vihaan Gupta",
-          fatherName: "Manoj Gupta",
-          className: "Class 8th",
+          id: "SC1006",
+          name: "Lucky Verma",
+          fatherName: "Pappu Verma",
+          board: "CBSE",
+          className: "Class 3rd",
           entranceExam: "",
-          subjects: ["Mathematics", "Science", "English"],
-          mode: "Home Tuition",
-          phone: "919876500103",
-          email: "vihaan.parent@example.com",
-          adminPin: "4503",
-          password: "3456",
-          joinDate: "2026-11-25",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+919675551129",
+          email: "",
+          adminPin: "8732",
+          password: "8732",
+          joinDate: "2026-11-01",
           paidDate: "",
           paymentMode: "Pending",
-          feeAmount: 2800,
-          lateDays: 0,
-          lateFee: 0,
-          feeStatus: "Running",
-          feeRemark: "Current month running (No advance fee)"
+          feeAmount: 0,
+          lateDays: 9,
+          feeStatus: "Pending",
+          feeRemark: "1 month completed; fee pending"
+        },
+        {
+          id: "SC1005",
+          name: "Gaurav",
+          fatherName: "Pooran Lal",
+          board: "CBSE",
+          className: "Class 5th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "7906694774",
+          email: "sumitverma3884@gmail.com",
+          adminPin: "1836",
+          password: "1836",
+          joinDate: "2026-11-01",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 0,
+          lateDays: 9,
+          feeStatus: "Pending",
+          feeRemark: "1 month completed; fee pending"
+        },
+        {
+          id: "SC1004",
+          name: "Anushka",
+          fatherName: "Ranjan kumar",
+          board: "CBSE",
+          className: "Class 8th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+91 99349 04398",
+          email: "",
+          adminPin: "1097",
+          password: "1097",
+          joinDate: "2026-11-08",
+          paidDate: "2026-12-09",
+          paymentMode: "Cash",
+          feeAmount: 750,
+          lateDays: 1,
+          feeStatus: "Paid",
+          feeRemark: "1 month completed; paid via Cash"
+        },
+        {
+          id: "SC1001",
+          name: "Ansh Kumar",
+          fatherName: "Ranjan kumar",
+          board: "CBSE",
+          className: "Class 7th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Coaching Batch",
+          phone: "+91 99349 04398",
+          email: "",
+          adminPin: "4501",
+          password: "1234",
+          joinDate: "2026-11-08",
+          paidDate: "2026-12-09",
+          paymentMode: "Cash",
+          feeAmount: 750,
+          lateDays: 1,
+          feeStatus: "Paid",
+          feeRemark: "1 month"
         }
       ],
       otpRequests: [],
       attendance: {
+        "2026-12-06": {
+          SC1011: { status: "Present", remark: "" },
+          SC1010: { status: "Absent", remark: "" },
+          SC1009: { status: "Absent", remark: "" },
+          SC1008: { status: "Present", remark: "" },
+          SC1007: { status: "Present", remark: "" },
+          SC1006: { status: "Present", remark: "" },
+          SC1005: { status: "Present", remark: "" },
+          SC1004: { status: "Present", remark: "" },
+          SC1001: { status: "Present", remark: "" }
+        },
+        "2026-12-07": {
+          SC1011: { status: "Present", remark: "" },
+          SC1010: { status: "Absent", remark: "" },
+          SC1009: { status: "Absent", remark: "" },
+          SC1008: { status: "Present", remark: "" },
+          SC1007: { status: "Present", remark: "" },
+          SC1006: { status: "Present", remark: "" },
+          SC1005: { status: "Present", remark: "" },
+          SC1004: { status: "Present", remark: "" },
+          SC1001: { status: "Present", remark: "" }
+        },
         "2026-12-08": {
           SC1001: { status: "Present", remark: "Completed Fractions worksheet" },
-          SC1002: { status: "Present", remark: "Scored well in OMR drill" },
-          SC1003: { status: "Late", remark: "Arrived 10 mins late" }
+          SC1011: { status: "Present", remark: "" },
+          SC1010: { status: "Present", remark: "" },
+          SC1009: { status: "Present", remark: "" },
+          SC1008: { status: "Present", remark: "" },
+          SC1007: { status: "Present", remark: "" },
+          SC1006: { status: "Present", remark: "" },
+          SC1005: { status: "Present", remark: "" },
+          SC1004: { status: "Present", remark: "" }
         },
         "2026-12-09": {
           SC1001: { status: "Present", remark: "Active participation" },
-          SC1002: { status: "Present", remark: "Revised reasoning shortcuts" },
-          SC1003: { status: "Present", remark: "Science diagrams checked" }
+          SC1011: { status: "Present", remark: "" },
+          SC1010: { status: "Present", remark: "" },
+          SC1009: { status: "Present", remark: "" },
+          SC1008: { status: "Present", remark: "" },
+          SC1007: { status: "Present", remark: "" },
+          SC1006: { status: "Present", remark: "" },
+          SC1005: { status: "Present", remark: "" },
+          SC1004: { status: "Present", remark: "" }
+        },
+        "2026-12-10": {
+          SC1011: { status: "Present", remark: "" },
+          SC1010: { status: "Present", remark: "" },
+          SC1009: { status: "Present", remark: "" },
+          SC1008: { status: "Present", remark: "" },
+          SC1007: { status: "Present", remark: "" },
+          SC1006: { status: "Present", remark: "" },
+          SC1005: { status: "Present", remark: "" },
+          SC1004: { status: "Present", remark: "" },
+          SC1001: { status: "Present", remark: "" }
         }
       },
       weeklyTests: [
@@ -302,46 +634,9 @@
           percentage: 92,
           result: "Pass",
           remark: "Outstanding! Keep up the top-tier consistency."
-        },
-        {
-          id: "WT02",
-          studentId: "SC1002",
-          date: "2026-12-05",
-          subject: "Mental Ability / Reasoning",
-          topic: "Number Series & Analogy",
-          obtained: 42,
-          total: 50,
-          percentage: 84,
-          result: "Pass",
-          remark: "Very Good performance! Aim for 90%+ next test."
-        },
-        {
-          id: "WT03",
-          studentId: "SC1003",
-          date: "2026-12-05",
-          subject: "Science",
-          topic: "Force & Pressure",
-          obtained: 16,
-          total: 50,
-          percentage: 32,
-          result: "Fail",
-          remark: "Needs immediate revision & extra doubt session."
         }
       ],
-      omrMocks: [
-        {
-          id: "OMR01",
-          studentId: "SC1002",
-          date: "2026-12-07",
-          examName: "Sainik School (AISSEE)",
-          paperCode: "AISSEE-MOCK-04",
-          obtained: 164,
-          total: 200,
-          percentage: 82,
-          result: "Pass",
-          remark: "Very Good OMR accuracy! Work slightly on time pacing."
-        }
-      ],
+      omrMocks: [],
       notices: [
         {
           id: "N01",
@@ -354,20 +649,133 @@
     };
 
     // =========================================================================
-    // 2. HELPERS, STORAGE PERSISTENCE & ACADEMIC CALCULATIONS
+    // 2. CLOUD AUTO-SYNC, LOCAL PERSISTENCE & ACADEMIC CALCULATIONS
     // =========================================================================
-    function savePortalData() {
+    function buildSerializablePayload() {
+      return {
+        updatedAt: state.lastUpdatedAt,
+        adminPin: state.adminPin,
+        students: state.students,
+        otpRequests: state.otpRequests,
+        attendance: state.attendance,
+        weeklyTests: state.weeklyTests,
+        omrMocks: state.omrMocks,
+        notices: state.notices
+      };
+    }
+
+    function applyParsedPortalPayload(parsed) {
+      if (!parsed || typeof parsed !== "object") return false;
+      if (parsed.adminPin) state.adminPin = String(parsed.adminPin);
+      if (Array.isArray(parsed.students)) {
+        state.students = parsed.students.map(st => ({
+          board: "CBSE",
+          ...st,
+          lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
+        }));
+      }
+      if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
+      if (parsed.attendance && typeof parsed.attendance === "object") state.attendance = parsed.attendance;
+      if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
+      if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
+      if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
+      if (parsed.updatedAt) state.lastUpdatedAt = parsed.updatedAt;
+      return true;
+    }
+
+    let _cloudPushTimer = null;
+    async function pushPortalDataToCloud(manual = false) {
       try {
-        const payload = {
-          adminPin: state.adminPin,
-          students: state.students,
-          otpRequests: state.otpRequests,
-          attendance: state.attendance,
-          weeklyTests: state.weeklyTests,
-          omrMocks: state.omrMocks,
-          notices: state.notices
-        };
+        state.cloudSyncStatus = "Syncing...";
+        const badge = document.getElementById("cloudStatusBadge");
+        if (badge) badge.textContent = "Cloud: Syncing...";
+
+        const res = await fetch(`${SUPABASE_TABLE_ENDPOINT}?on_conflict=id`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SUPABASE_ANON_KEY,
+            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
+            "Prefer": "resolution=merge-duplicates,return=minimal"
+          },
+          body: JSON.stringify({
+            id: SUPABASE_ROW_ID,
+            payload: buildSerializablePayload(),
+            updated_at: state.lastUpdatedAt || new Date().toISOString()
+          })
+        });
+        if (res.ok) {
+          state.cloudSyncStatus = "Supabase Live";
+          if (badge) badge.textContent = "Cloud: Supabase Live";
+          if (manual) showToast("All portal data synced to Supabase Cloud across all devices!", "success");
+        } else {
+          state.cloudSyncStatus = "Local Saved";
+          if (badge) badge.textContent = "Cloud: Check SQL Table";
+          if (manual) showToast("Supabase sync pending — verify SQL table 'shiv_classes_state' is created.", "error");
+        }
+      } catch (err) {
+        state.cloudSyncStatus = "Local Saved";
+        const badge = document.getElementById("cloudStatusBadge");
+        if (badge) badge.textContent = "Cloud: Local Saved";
+      }
+    }
+
+    async function pullPortalDataFromCloud(manual = false) {
+      try {
+        const res = await fetch(
+          `${SUPABASE_TABLE_ENDPOINT}?id=eq.${SUPABASE_ROW_ID}&select=payload,updated_at`,
+          {
+            headers: {
+              "apikey": SUPABASE_ANON_KEY,
+              "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+            },
+            cache: "no-store"
+          }
+        );
+        if (!res.ok) {
+          await pushPortalDataToCloud(false);
+          return;
+        }
+        const rows = await res.json();
+        const row = Array.isArray(rows) ? rows[0] : null;
+        const remote = row?.payload;
+        if (remote && Array.isArray(remote.students) && remote.students.length > 0) {
+          const remoteTime = new Date(remote.updatedAt || row.updated_at || 0).getTime();
+          const localTime = new Date(state.lastUpdatedAt || 0).getTime();
+          if (remoteTime > localTime || manual) {
+            applyParsedPortalPayload(remote);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+            state.cloudSyncStatus = "Supabase Live";
+            renderApp(true);
+            if (manual) showToast("Latest data pulled from Supabase Cloud!", "success");
+          } else if (localTime > remoteTime) {
+            await pushPortalDataToCloud(false);
+          } else {
+            state.cloudSyncStatus = "Supabase Live";
+            const badge = document.getElementById("cloudStatusBadge");
+            if (badge) badge.textContent = "Cloud: Supabase Live";
+          }
+        } else {
+          await pushPortalDataToCloud(false);
+        }
+      } catch (err) {
+        console.warn("Supabase cloud fetch skipped:", err);
+      }
+    }
+
+    function savePortalData(skipCloud = false) {
+      try {
+        if (!skipCloud) {
+          state.lastUpdatedAt = new Date().toISOString();
+        }
+        const payload = buildSerializablePayload();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+        if (!skipCloud) {
+          clearTimeout(_cloudPushTimer);
+          _cloudPushTimer = setTimeout(() => {
+            pushPortalDataToCloud(false);
+          }, 500);
+        }
       } catch (err) {
         console.warn("LocalStorage save skipped:", err);
       }
@@ -379,13 +787,11 @@
         if (!raw) return;
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === "object") {
-          if (parsed.adminPin && parsed.adminPin !== "1234") state.adminPin = parsed.adminPin;
-          if (Array.isArray(parsed.students)) state.students = parsed.students;
-          if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
-          if (parsed.attendance && typeof parsed.attendance === "object") state.attendance = parsed.attendance;
-          if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
-          if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
-          if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
+          const savedTime = new Date(parsed.updatedAt || 0).getTime();
+          const baselineTime = new Date(state.lastUpdatedAt || 0).getTime();
+          if (savedTime >= baselineTime) {
+            applyParsedPortalPayload(parsed);
+          }
         }
       } catch (err) {
         console.warn("LocalStorage load skipped:", err);
@@ -396,13 +802,7 @@
       const backupPayload = {
         exportedAt: new Date().toISOString(),
         institute: "Shiv Classes, Bareilly",
-        adminPin: state.adminPin,
-        students: state.students,
-        otpRequests: state.otpRequests,
-        attendance: state.attendance,
-        weeklyTests: state.weeklyTests,
-        omrMocks: state.omrMocks,
-        notices: state.notices
+        ...buildSerializablePayload()
       };
       const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -418,16 +818,19 @@
 
     function exportStudentsCsv() {
       const headers = [
-        "Student ID", "Name", "Father Name", "Class", "Entrance Exam",
+        "Student ID", "Name", "Father Name", "Board", "Class", "Entrance Exam",
         "Subjects", "WhatsApp", "Email", "Admin PIN", "Student Password",
-        "Join Date", "Paid Date", "Payment Mode", "Base Fee", "Late Days", "Late Fee", "Fee Status", "Fee Remark"
+        "Join Date", "Paid Date", "Payment Mode", "Monthly Fee", "Late Days", "Fee Status", "Fee Remark"
       ];
       const escapeCsv = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
-      const rows = state.students.map(st => [
-        st.id, st.name, st.fatherName, st.className, st.entranceExam,
-        (st.subjects || []).join("; "), st.phone, st.email, st.adminPin, st.password,
-        st.joinDate, st.paidDate, st.paymentMode, st.feeAmount, st.lateDays || 0, st.lateFee || 0, st.feeStatus, st.feeRemark
-      ].map(escapeCsv).join(","));
+      const rows = state.students.map(st => {
+        const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+        return [
+          st.id, st.name, st.fatherName, st.board || "CBSE", st.className, st.entranceExam,
+          (st.subjects || []).join("; "), st.phone, st.email, st.adminPin, st.password,
+          st.joinDate, st.paidDate, st.paymentMode, st.feeAmount, cycle.lateDays, st.feeStatus, st.feeRemark
+        ].map(escapeCsv).join(",");
+      });
       const csvContent = [headers.join(","), ...rows].join("\n");
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
@@ -452,15 +855,10 @@
             showToast("Invalid backup file format.", "error");
             return;
           }
-          if (parsed.adminPin) state.adminPin = parsed.adminPin;
-          state.students = parsed.students;
-          if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
-          if (parsed.attendance) state.attendance = parsed.attendance;
-          if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
-          if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
-          if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
-          savePortalData();
-          showToast(`Backup restored (${state.students.length} students loaded)!`, "success");
+          parsed.updatedAt = new Date().toISOString();
+          applyParsedPortalPayload(parsed);
+          savePortalData(false);
+          showToast(`Backup restored (${state.students.length} students loaded & synced to Cloud)!`, "success");
           renderApp();
         } catch (err) {
           showToast("Could not read JSON backup file.", "error");
@@ -477,6 +875,36 @@
       } catch (err) {
         console.warn("EmailJS init skipped:", err);
       }
+    }
+
+    function applyThemeMode(mode, persist = true) {
+      const resolved = mode === "dark" ? "dark" : "light";
+      state.theme = resolved;
+      document.documentElement.classList.toggle("dark", resolved === "dark");
+      if (persist) {
+        try {
+          localStorage.setItem(THEME_STORAGE_KEY, resolved);
+        } catch (err) {}
+      }
+    }
+
+    function initThemeMode() {
+      try {
+        const saved = localStorage.getItem(THEME_STORAGE_KEY);
+        if (saved === "dark" || saved === "light") {
+          applyThemeMode(saved, false);
+          return;
+        }
+      } catch (err) {}
+      const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+      applyThemeMode(prefersDark ? "dark" : "light", false);
+    }
+
+    function toggleThemeMode() {
+      const next = state.theme === "dark" ? "light" : "dark";
+      applyThemeMode(next, true);
+      showToast(`Switched to ${next === "dark" ? "Dark" : "Light"} Mode`, "info");
+      renderApp(true);
     }
 
     function showToast(message, type = "info") {
@@ -554,7 +982,9 @@
     }
 
     function calculatePostMonthFeeCycle(joinDateStr, paidDateStr, currentStatus) {
-      if (!joinDateStr) return { dueDate: "—", monthCompleted: false, lateDays: 0, suggestedLateFee: 0, autoStatus: currentStatus || "Running" };
+      if (!joinDateStr) {
+        return { dueDate: "—", monthCompleted: false, isOverdue: false, lateDays: 0, autoStatus: currentStatus || "Running" };
+      }
       const join = new Date(joinDateStr + "T00:00:00");
       const due = new Date(join);
       due.setDate(due.getDate() + 30);
@@ -563,23 +993,24 @@
       const ref = paidDateStr ? new Date(paidDateStr + "T00:00:00") : new Date();
       ref.setHours(0, 0, 0, 0);
 
-      if (ref < due) {
+      if (ref <= due) {
         return {
           dueDate,
-          monthCompleted: false,
+          monthCompleted: ref.getTime() === due.getTime(),
+          isOverdue: false,
           lateDays: 0,
-          suggestedLateFee: 0,
           autoStatus: currentStatus === "Paid" ? "Paid" : "Running"
         };
       }
       const diffDays = Math.floor((ref - due) / (1000 * 60 * 60 * 24));
       const lateDays = Math.max(0, diffDays);
+      const isPaid = currentStatus === "Paid" && Boolean(paidDateStr);
       return {
         dueDate,
         monthCompleted: true,
+        isOverdue: !isPaid,
         lateDays,
-        suggestedLateFee: lateDays * 10,
-        autoStatus: currentStatus === "Paid" ? "Paid" : "Pending"
+        autoStatus: isPaid ? "Paid" : "Pending"
       };
     }
 
@@ -621,13 +1052,13 @@
       const latestOmr = omrs[omrs.length - 1];
 
       const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
-      const totalPayable = (Number(st.feeAmount) || 0) + (Number(st.lateFee) || 0);
+      const baseFee = Number(st.feeAmount) || 0;
 
       const reportMsg =
         `*SHIV CLASSES — STUDENT PROGRESS REPORT*\n` +
         `Student: ${st.name} (${st.id})\n` +
         `Father's Name: ${st.fatherName}\n` +
-        `Class: ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}\n` +
+        `Board & Class: ${st.board || "CBSE"} • ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}\n` +
         `Attendance: ${att.pct}% (Present: ${att.present}, Late: ${att.late}, Absent: ${att.absent}, Leave: ${att.leave})\n` +
         (latestTest
           ? `Latest Weekly Test (${latestTest.subject}): ${latestTest.obtained}/${latestTest.total} (${latestTest.percentage}% - ${latestTest.result})\nRemark: ${latestTest.remark}\n`
@@ -641,25 +1072,22 @@
         `*SHIV CLASSES — FEE RECEIPT*\n` +
         `Student: ${st.name} (${st.id})\n` +
         `Father's Name: ${st.fatherName}\n` +
-        `Class: ${st.className}\n` +
+        `Board & Class: ${st.board || "CBSE"} • ${st.className}\n` +
         `Join Date: ${st.joinDate} | Month Due Date: ${cycle.dueDate}\n` +
         `Paid Date: ${st.paidDate || "Recorded Today"}\n` +
         `Payment Mode: ${st.paymentMode || "Cash/UPI"}\n` +
-        `Monthly Fee: Rs. ${st.feeAmount} | Late Fee (${st.lateDays || 0} days): Rs. ${st.lateFee || 0}\n` +
-        `Total Paid: Rs. ${totalPayable}\n` +
+        `Monthly Fee Paid: Rs. ${baseFee} (Zero Late Fee Policy)\n` +
+        `Late Days Count: ${cycle.lateDays} days\n` +
         `Status: ${st.feeStatus}\n` +
         `Thank you! — Shivam Verma, Shiv Classes, Bareilly`;
 
       const reminderMsg =
         `*SHIV CLASSES — FEE REMINDER*\n` +
         `Dear Parent of ${st.name} (${st.id}),\n` +
-        `Note: Shiv Classes does not take advance fees. Your 1-month tuition cycle from Join Date (${st.joinDate}) completed on ${cycle.dueDate}.\n` +
-        `Monthly Fee: Rs. ${st.feeAmount}\n` +
-        (Number(st.lateDays) > 0
-          ? `Late Days: ${st.lateDays} days | Late Fee: Rs. ${st.lateFee}\n`
-          : "") +
-        `Total Payable: Rs. ${totalPayable}\n` +
-        `Kindly submit the fee at your earliest convenience. Thank you!\n` +
+        `Note: Shiv Classes does not take advance fees or late fee charges. Your 1-month tuition cycle from Join Date (${st.joinDate}) completed on ${cycle.dueDate}.\n` +
+        `Monthly Fee Due: Rs. ${baseFee}\n` +
+        (cycle.lateDays > 0 ? `Days Past Due Date: ${cycle.lateDays} days\n` : "") +
+        `Kindly submit the monthly fee at your earliest convenience. Thank you!\n` +
         `— Shivam Verma, Shiv Classes, Bareilly`;
 
       return { reportMsg, receiptMsg, reminderMsg };
@@ -672,12 +1100,12 @@
       state.activeView = viewName;
       if (viewName !== "entrance") state.selectedExamId = null;
       window.scrollTo({ top: 0, behavior: "smooth" });
-      renderApp();
+      renderApp(true);
     }
 
     function openExamDetail(examId) {
       state.selectedExamId = examId;
-      renderApp();
+      renderApp(true);
     }
 
     function handleStudentLogin(e) {
@@ -698,19 +1126,19 @@
       state.loggedInStudentId = found.id;
       state.showForgotBox = false;
       showToast(`Welcome back, ${found.name}!`, "success");
-      renderApp();
+      renderApp(true);
     }
 
     function toggleForgotPassword() {
       state.showForgotBox = !state.showForgotBox;
       state.generatedStudentOtp = null;
-      renderApp();
+      renderApp(true);
     }
 
     function setRecoveryChannel(channel) {
       state.recoveryChannel = channel;
       state.generatedStudentOtp = null;
-      renderApp();
+      renderApp(true);
     }
 
     async function sendStudentRecoveryOtp(e) {
@@ -759,9 +1187,10 @@
         };
         if (existingIdx >= 0) state.otpRequests[existingIdx] = entry;
         else state.otpRequests.unshift(entry);
+        savePortalData(false);
         showToast("WhatsApp OTP generated & sent to Admin Panel! Ask Admin on WhatsApp below.", "success");
       }
-      renderApp();
+      renderApp(true);
     }
 
     function verifyStudentOtpAndReset(e) {
@@ -782,7 +1211,7 @@
         state.otpRequests = state.otpRequests.filter(r => r.studentId !== st.id);
         state.generatedStudentOtp = null;
         state.showForgotBox = false;
-        showToast("Password updated successfully! Please sign in now.", "success");
+        showToast("Password updated & synced to Cloud! Please sign in now.", "success");
         renderApp();
       }
     }
@@ -790,7 +1219,7 @@
     function logoutStudent() {
       state.loggedInStudentId = null;
       showToast("Signed out of Student Portal.", "info");
-      renderApp();
+      renderApp(true);
     }
 
     function handleAdminUnlock(e) {
@@ -801,7 +1230,7 @@
         state.isAdminAuthenticated = true;
         state.showAdminForgot = false;
         showToast("Admin Panel unlocked.", "success");
-        renderApp();
+        renderApp(true);
       } else {
         showToast("Incorrect Admin PIN.", "error");
       }
@@ -828,7 +1257,7 @@
       } catch (err) {
         showToast("Could not reach mail server right now. Check connection.", "error");
       }
-      renderApp();
+      renderApp(true);
     }
 
     function resetAdminPinWithOtp(e) {
@@ -852,12 +1281,14 @@
     }
 
     // =========================================================================
-    // 4. ADMIN CRUD OPERATIONS
+    // 4. ADMIN CRUD OPERATIONS (STUDENTS, UNDO, TESTS, OMR, FEES)
     // =========================================================================
     function setAdminTopic(topic) {
       state.adminTopic = topic;
       if (topic !== "students") state.editingStudentId = null;
-      renderApp();
+      if (topic !== "tests") state.editingTestId = null;
+      if (topic !== "omr") state.editingOmrId = null;
+      renderApp(true);
     }
 
     function onClassSelectChange(selectEl) {
@@ -889,6 +1320,7 @@
       e.preventDefault();
       const name = document.getElementById("stuName").value.trim();
       const fatherName = document.getElementById("stuFatherName").value.trim();
+      const board = document.getElementById("stuBoard").value;
       const className = document.getElementById("stuClass").value;
       const entranceExam = className === "Entrance" ? document.getElementById("stuEntranceExam").value : "";
       const checkedSubjects = Array.from(document.querySelectorAll("input[name='stuSubjects']:checked")).map(cb => cb.value);
@@ -910,6 +1342,7 @@
         if (st) {
           st.name = name;
           st.fatherName = fatherName;
+          st.board = board;
           st.className = className;
           st.entranceExam = entranceExam;
           st.subjects = subjects;
@@ -919,9 +1352,11 @@
           st.adminPin = adminPin;
           st.joinDate = joinDate;
           st.feeAmount = feeAmount;
+          const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+          st.lateDays = cycle.lateDays;
         }
         state.editingStudentId = null;
-        showToast(`Updated details for ${name}.`, "success");
+        showToast(`Updated details for ${name} & synced to Cloud.`, "success");
       } else {
         const newId = generateNextStudentId();
         const cycle = calculatePostMonthFeeCycle(joinDate, "", "Running");
@@ -929,6 +1364,7 @@
           id: newId,
           name,
           fatherName,
+          board,
           className,
           entranceExam,
           subjects,
@@ -942,11 +1378,10 @@
           paymentMode: "Pending",
           feeAmount,
           lateDays: cycle.lateDays,
-          lateFee: cycle.suggestedLateFee,
           feeStatus: cycle.autoStatus,
           feeRemark: cycle.monthCompleted ? "1 month completed; fee pending" : "Current month running (No advance fee)"
         });
-        showToast(`Enrolled ${name} with Auto ID ${newId} & PIN ${adminPin}.`, "success");
+        showToast(`Enrolled ${name} (${board}) with Auto ID ${newId} & synced to Cloud.`, "success");
       }
       renderApp();
     }
@@ -954,24 +1389,40 @@
     function startEditStudent(studentId) {
       state.editingStudentId = studentId;
       state.adminTopic = "students";
-      renderApp();
+      renderApp(true);
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function cancelEditStudent() {
       state.editingStudentId = null;
-      renderApp();
+      renderApp(true);
     }
 
     function deleteStudentRecord(studentId) {
-      state.students = state.students.filter(s => s.id !== studentId);
-      showToast(`Removed student ${studentId}.`, "info");
+      const idx = state.students.findIndex(s => s.id === studentId);
+      if (idx === -1) return;
+      const [removed] = state.students.splice(idx, 1);
+      state.deletedStudentStack.unshift({ student: removed, index: idx });
+      if (state.deletedStudentStack.length > 10) state.deletedStudentStack.pop();
+      showToast(`Deleted ${removed.name} (${removed.id}). Click 'Undo Delete' anytime to restore!`, "info");
+      renderApp();
+    }
+
+    function undoLastStudentDelete() {
+      if (state.deletedStudentStack.length === 0) {
+        showToast("No deleted student available to restore.", "info");
+        return;
+      }
+      const last = state.deletedStudentStack.shift();
+      const insertAt = Math.min(last.index, state.students.length);
+      state.students.splice(insertAt, 0, last.student);
+      showToast(`Restored ${last.student.name} (${last.student.id}) back to directory!`, "success");
       renderApp();
     }
 
     function changeAttendanceDate(newDate) {
       state.attendanceDate = newDate;
-      renderApp();
+      renderApp(true);
     }
 
     function saveBulkAttendance(e) {
@@ -988,7 +1439,7 @@
           };
         }
       });
-      showToast(`Attendance saved for all ${state.students.length} students on ${dateStr}.`, "success");
+      showToast(`Attendance saved & synced to Cloud for ${dateStr}.`, "success");
       renderApp();
     }
 
@@ -1027,19 +1478,56 @@
         return;
       }
       const evalRes = evaluateScoreMetrics(obtained, total, false);
-      state.weeklyTests.unshift({
-        id: "WT" + Date.now().toString().slice(-4),
-        studentId,
-        date,
-        subject,
-        topic,
-        obtained,
-        total,
-        percentage: evalRes.percentage,
-        result: evalRes.result,
-        remark: customRemark || evalRes.remark
-      });
-      showToast(`Weekly test saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+
+      if (state.editingTestId) {
+        const existing = state.weeklyTests.find(t => t.id === state.editingTestId);
+        if (existing) {
+          existing.studentId = studentId;
+          existing.date = date;
+          existing.subject = subject;
+          existing.topic = topic;
+          existing.obtained = obtained;
+          existing.total = total;
+          existing.percentage = evalRes.percentage;
+          existing.result = evalRes.result;
+          existing.remark = customRemark || evalRes.remark;
+        }
+        state.editingTestId = null;
+        showToast(`Weekly test updated (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      } else {
+        state.weeklyTests.unshift({
+          id: "WT" + Date.now().toString().slice(-4),
+          studentId,
+          date,
+          subject,
+          topic,
+          obtained,
+          total,
+          percentage: evalRes.percentage,
+          result: evalRes.result,
+          remark: customRemark || evalRes.remark
+        });
+        showToast(`Weekly test saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      }
+      renderApp();
+    }
+
+    function startEditWeeklyTest(testId) {
+      state.editingTestId = testId;
+      state.adminTopic = "tests";
+      renderApp(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEditWeeklyTest() {
+      state.editingTestId = null;
+      renderApp(true);
+    }
+
+    function deleteWeeklyTest(testId) {
+      state.weeklyTests = state.weeklyTests.filter(t => t.id !== testId);
+      if (state.editingTestId === testId) state.editingTestId = null;
+      showToast("Weekly test entry deleted.", "info");
       renderApp();
     }
 
@@ -1078,20 +1566,73 @@
         return;
       }
       const evalRes = evaluateScoreMetrics(obtained, total, true);
-      state.omrMocks.unshift({
-        id: "OMR" + Date.now().toString().slice(-4),
-        studentId,
-        date,
-        examName,
-        paperCode,
-        obtained,
-        total,
-        percentage: evalRes.percentage,
-        result: evalRes.result,
-        remark: customRemark || evalRes.remark
-      });
-      showToast(`Entrance OMR score saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+
+      if (state.editingOmrId) {
+        const existing = state.omrMocks.find(o => o.id === state.editingOmrId);
+        if (existing) {
+          existing.studentId = studentId;
+          existing.date = date;
+          existing.examName = examName;
+          existing.paperCode = paperCode;
+          existing.obtained = obtained;
+          existing.total = total;
+          existing.percentage = evalRes.percentage;
+          existing.result = evalRes.result;
+          existing.remark = customRemark || evalRes.remark;
+        }
+        state.editingOmrId = null;
+        showToast(`Entrance OMR score updated (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      } else {
+        state.omrMocks.unshift({
+          id: "OMR" + Date.now().toString().slice(-4),
+          studentId,
+          date,
+          examName,
+          paperCode,
+          obtained,
+          total,
+          percentage: evalRes.percentage,
+          result: evalRes.result,
+          remark: customRemark || evalRes.remark
+        });
+        showToast(`Entrance OMR score saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      }
       renderApp();
+    }
+
+    function startEditOmrMock(omrId) {
+      state.editingOmrId = omrId;
+      state.adminTopic = "omr";
+      renderApp(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEditOmrMock() {
+      state.editingOmrId = null;
+      renderApp(true);
+    }
+
+    function deleteOmrMock(omrId) {
+      state.omrMocks = state.omrMocks.filter(o => o.id !== omrId);
+      if (state.editingOmrId === omrId) state.editingOmrId = null;
+      showToast("Entrance OMR record deleted.", "info");
+      renderApp();
+    }
+
+    function onFeePaidDateChange(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const paidInput = document.getElementById(`feePaidDate_${studentId}`);
+      const statusSel = document.getElementById(`feeStatus_${studentId}`);
+      const lateSpan = document.getElementById(`feeLateDaysDisplay_${studentId}`);
+      const paidDate = paidInput ? paidInput.value : "";
+      const currentStatus = paidDate ? "Paid" : (statusSel ? statusSel.value : st.feeStatus);
+      const cycle = calculatePostMonthFeeCycle(st.joinDate, paidDate, currentStatus);
+      if (statusSel && paidDate) statusSel.value = "Paid";
+      if (lateSpan) {
+        lateSpan.textContent = `${cycle.lateDays} days`;
+        lateSpan.className = `font-extrabold text-xs ${cycle.lateDays > 0 ? "text-rose-700" : "text-emerald-700"}`;
+      }
     }
 
     function updateStudentFeeRecord(studentId) {
@@ -1099,18 +1640,17 @@
       if (!st) return;
       const paidDate = document.getElementById(`feePaidDate_${studentId}`).value;
       const paymentMode = document.getElementById(`feeMode_${studentId}`).value;
-      const lateDays = Number(document.getElementById(`feeLateDays_${studentId}`).value) || 0;
-      const lateFee = Number(document.getElementById(`feeLateFee_${studentId}`).value) || 0;
       const feeStatus = document.getElementById(`feeStatus_${studentId}`).value;
       const feeRemark = document.getElementById(`feeRemark_${studentId}`).value.trim();
 
+      const cycle = calculatePostMonthFeeCycle(st.joinDate, paidDate, feeStatus);
+
       st.paidDate = paidDate;
-      st.paymentMode = paymentMode;
-      st.lateDays = lateDays;
-      st.lateFee = lateFee;
+      st.paymentMode = paidDate && paymentMode === "Pending" ? "Cash" : paymentMode;
+      st.lateDays = cycle.lateDays;
       st.feeStatus = feeStatus;
       st.feeRemark = feeRemark;
-      showToast(`Fee ledger updated for ${st.name}.`, "success");
+      showToast(`Fee updated for ${st.name} (${cycle.lateDays} late days counted) & synced to Cloud.`, "success");
       renderApp();
     }
 
@@ -1127,7 +1667,7 @@
         audience,
         message
       });
-      showToast("Notice published to portal.", "success");
+      showToast("Notice published & synced to Cloud.", "success");
       renderApp();
     }
 
@@ -1149,21 +1689,379 @@
     }
 
     // =========================================================================
-    // 5. WATERMARKED PRINTABLE DOCUMENTS (FEE INVOICE & REPORT CARD)
+    // 5. DIRECT VECTOR PDF ENGINE (ZERO BLANK PAGES) — INVOICE, REPORT & ATTENDANCE
     // =========================================================================
+    function createShivClassesJsPdf(titleTag, subHeading) {
+      if (!window.jspdf || !window.jspdf.jsPDF) {
+        showToast("PDF library loading—please try again in a second.", "error");
+        return null;
+      }
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+
+      // Subtle Diagonal Watermark
+      doc.saveGraphicsState();
+      doc.setTextColor(232, 234, 246);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(46);
+      doc.text("SHIV CLASSES", 38, 175, { angle: 32 });
+      doc.restoreGraphicsState();
+
+      // Top Indigo Brand Header
+      doc.setFillColor(30, 27, 75);
+      doc.rect(14, 14, 182, 26, "F");
+      doc.setTextColor(252, 211, 77);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(17);
+      doc.text("SHIV CLASSES", 20, 24);
+      doc.setTextColor(226, 232, 240);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.text("Shiv Nagar Colony, Bareilly (U.P.)  |  Phone/WA: +91 7505118283", 20, 30);
+      doc.text("Official Gmail: shivclassesedu@gmail.com  |  Class 1st–8th & Entrance Prep", 20, 35);
+
+      // Right Document Tag
+      doc.setTextColor(252, 211, 77);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(11);
+      doc.text(titleTag, 190, 24, { align: "right" });
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(subHeading, 190, 30, { align: "right" });
+
+      return doc;
+    }
+
+    function addJsPdfFooter(doc, noteText) {
+      doc.setDrawColor(203, 213, 225);
+      doc.line(14, 272, 196, 272);
+      doc.setTextColor(100, 116, 139);
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.text(noteText, 14, 278);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10);
+      doc.text("Shivam Verma", 196, 278, { align: "right" });
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(100, 116, 139);
+      doc.text("Founder & Authorized Signatory", 196, 282.5, { align: "right" });
+    }
+
+    function downloadStudentInvoicePdf(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+      const baseFee = Number(st.feeAmount) || 0;
+      const invoiceNo = `INV-${st.id}-${new Date().getFullYear()}`;
+      const issueDate = st.paidDate || new Date().toISOString().slice(0, 10);
+
+      const doc = createShivClassesJsPdf("FEE INVOICE", `Receipt #: ${invoiceNo}`);
+      if (!doc) return;
+
+      // Student Info Box
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 46, 182, 38, 3, 3, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.setFont("helvetica", "normal");
+      doc.text("Student Name:", 19, 54);
+      doc.text("Student ID:", 112, 54);
+      doc.text("Father's Name:", 19, 61);
+      doc.text("Board & Class:", 112, 61);
+      doc.text("Join Date:", 19, 68);
+      doc.text("1-Month Due Date:", 112, 68);
+      doc.text("Paid Date:", 19, 75);
+      doc.text("Payment Mode:", 112, 75);
+      doc.text("Late Days Count:", 19, 81);
+      doc.text("Payment Status:", 112, 81);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.text(String(st.name), 47, 54);
+      doc.text(String(st.id), 144, 54);
+      doc.text(String(st.fatherName), 47, 61);
+      doc.text(`${st.board || "CBSE"} • ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}`, 144, 61);
+      doc.text(String(st.joinDate || "—"), 47, 68);
+      doc.text(String(cycle.dueDate), 144, 68);
+      doc.text(String(st.paidDate || "Not Paid Yet"), 47, 75);
+      doc.text(String(st.paymentMode || "Pending"), 144, 75);
+      doc.text(`${cycle.lateDays} days (Zero Late Fee)`, 47, 81);
+
+      if (st.feeStatus === "Paid") doc.setTextColor(5, 150, 105);
+      else doc.setTextColor(225, 29, 72);
+      doc.text(String(st.feeStatus).toUpperCase(), 144, 81);
+
+      // Fee Breakdown Table Header
+      doc.setFillColor(79, 70, 229);
+      doc.rect(14, 92, 182, 9, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9.5);
+      doc.text("Fee Description", 19, 98);
+      doc.text("Amount (INR)", 191, 98, { align: "right" });
+
+      // Row 1
+      doc.setDrawColor(226, 232, 240);
+      doc.rect(14, 101, 182, 10);
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Monthly Tuition Fee (${st.mode}) — Issue Date: ${issueDate}`, 19, 107.5);
+      doc.setFont("helvetica", "bold");
+      doc.text(`Rs. ${baseFee.toFixed(2)}`, 191, 107.5, { align: "right" });
+
+      // Row 2
+      doc.rect(14, 111, 182, 10);
+      doc.setFont("helvetica", "normal");
+      doc.text("Late Fee Policy (Zero Late Fee Charged)", 19, 117.5);
+      doc.text("Rs. 0.00", 191, 117.5, { align: "right" });
+
+      // Total Row
+      doc.setFillColor(241, 245, 249);
+      doc.rect(14, 121, 182, 11, "FD");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text("Total Monthly Fee", 19, 128);
+      doc.setTextColor(67, 56, 202);
+      doc.text(`Rs. ${baseFee.toFixed(2)}`, 191, 128, { align: "right" });
+
+      // Remarks
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(9);
+      doc.setTextColor(71, 85, 105);
+      doc.text(`Remarks: ${st.feeRemark || "Post-month fee cycle (No advance fee policy)."}`, 14, 141);
+
+      addJsPdfFooter(doc, "Watermarked Official Digital Fee Receipt • Shiv Classes, Bareilly");
+
+      const safeName = String(st.name || "Student").replace(/[^a-zA-Z0-9]+/g, "_");
+      doc.save(`Invoice_${st.id}_${safeName}.pdf`);
+      showToast(`Downloaded Invoice_${st.id}_${safeName}.pdf!`, "success");
+    }
+
+    function downloadStudentReportCardPdf(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const att = getStudentAttendanceSummary(st.id);
+      const tests = state.weeklyTests.filter(t => t.studentId === st.id);
+      const omrs = state.omrMocks.filter(o => o.studentId === st.id);
+
+      const doc = createShivClassesJsPdf("PROGRESS REPORT", `Student ID: ${st.id}`);
+      if (!doc) return;
+
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 46, 182, 30, 3, 3, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.setFont("helvetica", "normal");
+      doc.text("Student Name:", 19, 54);
+      doc.text("Father's Name:", 110, 54);
+      doc.text("Board & Class:", 19, 61);
+      doc.text("Learning Mode:", 110, 61);
+      doc.text("Subjects:", 19, 68);
+      doc.text("Attendance:", 110, 68);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.text(String(st.name), 47, 54);
+      doc.text(String(st.fatherName), 138, 54);
+      doc.text(`${st.board || "CBSE"} • ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}`, 47, 61);
+      doc.text(String(st.mode), 138, 61);
+      doc.text(String((st.subjects || []).join(", ")).slice(0, 34), 47, 68);
+      doc.text(`${att.pct}% (P:${att.present} L:${att.late} A:${att.absent})`, 138, 68);
+
+      let y = 84;
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(10.5);
+      doc.setTextColor(30, 27, 75);
+      doc.text("Weekly Test Performance", 14, y);
+      y += 4;
+
+      if (tests.length === 0) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9);
+        doc.setTextColor(100, 116, 139);
+        doc.text("No weekly test scores recorded yet.", 14, y + 6);
+        y += 14;
+      } else {
+        doc.setFillColor(241, 245, 249);
+        doc.rect(14, y, 182, 8, "F");
+        doc.setFontSize(8.5);
+        doc.setTextColor(51, 65, 85);
+        doc.text("Date", 17, y + 5.5);
+        doc.text("Subject & Topic", 42, y + 5.5);
+        doc.text("Marks", 132, y + 5.5);
+        doc.text("% & Status", 162, y + 5.5);
+        y += 8;
+
+        tests.forEach(t => {
+          doc.setDrawColor(226, 232, 240);
+          doc.rect(14, y, 182, 11);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(15, 23, 42);
+          doc.text(String(t.date), 17, y + 5);
+          doc.setFont("helvetica", "bold");
+          doc.text(`${t.subject} — ${String(t.topic).slice(0, 34)}`, 42, y + 5);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(7.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(String(t.remark || "").slice(0, 62), 42, y + 9.5);
+          doc.setFontSize(8.5);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(15, 23, 42);
+          doc.text(`${t.obtained}/${t.total}`, 132, y + 6);
+          if (t.result === "Pass") doc.setTextColor(5, 150, 105);
+          else doc.setTextColor(225, 29, 72);
+          doc.text(`${t.percentage}% (${t.result})`, 162, y + 6);
+          y += 11;
+        });
+      }
+
+      if (omrs.length > 0) {
+        y += 8;
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10.5);
+        doc.setTextColor(30, 27, 75);
+        doc.text("Entrance OMR Mock Evaluations", 14, y);
+        y += 4;
+
+        doc.setFillColor(238, 242, 255);
+        doc.rect(14, y, 182, 8, "F");
+        doc.setFontSize(8.5);
+        doc.setTextColor(30, 27, 75);
+        doc.text("Date", 17, y + 5.5);
+        doc.text("Exam & Paper Code", 42, y + 5.5);
+        doc.text("Score", 132, y + 5.5);
+        doc.text("% & Status", 162, y + 5.5);
+        y += 8;
+
+        omrs.forEach(o => {
+          doc.setDrawColor(226, 232, 240);
+          doc.rect(14, y, 182, 10);
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(15, 23, 42);
+          doc.text(String(o.date), 17, y + 6.5);
+          doc.setFont("helvetica", "bold");
+          doc.text(`${o.examName} (${o.paperCode})`, 42, y + 6.5);
+          doc.text(`${o.obtained}/${o.total}`, 132, y + 6.5);
+          if (o.result === "Pass") doc.setTextColor(5, 150, 105);
+          else doc.setTextColor(225, 29, 72);
+          doc.text(`${o.percentage}% (${o.result})`, 162, y + 6.5);
+          y += 10;
+        });
+      }
+
+      addJsPdfFooter(doc, "Official Watermarked Academic Progress Report • Shiv Classes, Bareilly");
+      const safeName = String(st.name || "Student").replace(/[^a-zA-Z0-9]+/g, "_");
+      doc.save(`ReportCard_${st.id}_${safeName}.pdf`);
+      showToast(`Downloaded ReportCard_${st.id}_${safeName}.pdf!`, "success");
+    }
+
+    function downloadStudentAttendancePdf(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const att = getStudentAttendanceSummary(st.id);
+
+      const doc = createShivClassesJsPdf("ATTENDANCE SHEET", `Student ID: ${st.id}`);
+      if (!doc) return;
+
+      // Student Details Card
+      doc.setFillColor(248, 250, 252);
+      doc.setDrawColor(203, 213, 225);
+      doc.roundedRect(14, 46, 182, 32, 3, 3, "FD");
+
+      doc.setFontSize(9.5);
+      doc.setTextColor(71, 85, 105);
+      doc.setFont("helvetica", "normal");
+      doc.text("Student Name:", 19, 54);
+      doc.text("Father's Name:", 110, 54);
+      doc.text("Board & Class:", 19, 61);
+      doc.text("Join Date:", 110, 61);
+      doc.text("Attendance %:", 19, 68);
+      doc.text("Summary:", 110, 68);
+
+      doc.setTextColor(15, 23, 42);
+      doc.setFont("helvetica", "bold");
+      doc.text(String(st.name), 47, 54);
+      doc.text(String(st.fatherName), 138, 54);
+      doc.text(`${st.board || "CBSE"} • ${st.className}`, 47, 61);
+      doc.text(String(st.joinDate || "—"), 138, 61);
+      doc.setTextColor(67, 56, 202);
+      doc.text(`${att.pct}% (${att.total} total sessions)`, 47, 68);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`Present: ${att.present} | Late: ${att.late} | Absent: ${att.absent} | Leave: ${att.leave}`, 138, 68);
+
+      // Date-wise Attendance Log Table
+      let y = 86;
+      doc.setFillColor(79, 70, 229);
+      doc.rect(14, y, 182, 8.5, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(9);
+      doc.text("S.No", 18, y + 5.8);
+      doc.text("Date", 36, y + 5.8);
+      doc.text("Status", 74, y + 5.8);
+      doc.text("Teacher Remark", 112, y + 5.8);
+      y += 8.5;
+
+      if (att.logs.length === 0) {
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(100, 116, 139);
+        doc.text("No attendance records marked for this student yet.", 18, y + 8);
+      } else {
+        att.logs.forEach((log, idx) => {
+          if (y > 258) {
+            addJsPdfFooter(doc, "Official Attendance Record • Shiv Classes, Bareilly");
+            doc.addPage();
+            y = 20;
+          }
+          doc.setDrawColor(226, 232, 240);
+          doc.rect(14, y, 182, 8.5);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.8);
+          doc.setTextColor(71, 85, 105);
+          doc.text(String(idx + 1), 18, y + 5.8);
+          doc.setTextColor(15, 23, 42);
+          doc.setFont("helvetica", "bold");
+          doc.text(String(log.date), 36, y + 5.8);
+
+          if (log.status === "Present") doc.setTextColor(5, 150, 105);
+          else if (log.status === "Absent") doc.setTextColor(225, 29, 72);
+          else if (log.status === "Late") doc.setTextColor(217, 119, 6);
+          else doc.setTextColor(2, 132, 199);
+          doc.text(String(log.status).toUpperCase(), 74, y + 5.8);
+
+          doc.setFont("helvetica", "normal");
+          doc.setTextColor(71, 85, 105);
+          doc.text(String(log.remark || "—").slice(0, 48), 112, y + 5.8);
+          y += 8.5;
+        });
+      }
+
+      addJsPdfFooter(doc, "Official Watermarked Attendance Report • Shiv Classes, Bareilly");
+      const safeName = String(st.name || "Student").replace(/[^a-zA-Z0-9]+/g, "_");
+      doc.save(`Attendance_${st.id}_${safeName}.pdf`);
+      showToast(`Downloaded Attendance_${st.id}_${safeName}.pdf!`, "success");
+    }
+
     function openFeeInvoiceModal(studentId) {
       const st = state.students.find(s => s.id === studentId);
       if (!st) return;
       const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
       const baseFee = Number(st.feeAmount) || 0;
-      const lateFee = Number(st.lateFee) || 0;
-      const grandTotal = baseFee + lateFee;
       const invoiceNo = `INV-${st.id}-${new Date().getFullYear()}`;
 
       openModal(
         "Official Fee Invoice — Shiv Classes",
         `
-        <div class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
+        <div id="invoiceSheetContent" class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
           <div class="relative z-10 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
             <div>
               <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes • Bareilly</div>
@@ -1184,11 +2082,12 @@
             <div><span class="text-slate-500">Student Name:</span> <strong class="text-slate-900">${st.name}</strong></div>
             <div><span class="text-slate-500">Student ID:</span> <strong class="text-slate-900">${st.id}</strong></div>
             <div><span class="text-slate-500">Father's Name:</span> <strong class="text-slate-900">${st.fatherName}</strong></div>
-            <div><span class="text-slate-500">Class / Program:</span> <strong class="text-slate-900">${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
+            <div><span class="text-slate-500">Board & Class:</span> <strong class="text-slate-900">${st.board || "CBSE"} • ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
             <div><span class="text-slate-500">Join Date:</span> <strong class="text-slate-900">${st.joinDate}</strong></div>
             <div><span class="text-slate-500">1-Month Due Date:</span> <strong class="text-slate-900">${cycle.dueDate}</strong></div>
             <div><span class="text-slate-500">Paid Date:</span> <strong class="text-slate-900">${st.paidDate || "Not Paid Yet"}</strong></div>
             <div><span class="text-slate-500">Payment Mode:</span> <strong class="text-slate-900">${st.paymentMode}</strong></div>
+            <div><span class="text-slate-500">Late Days Count:</span> <strong class="text-slate-900">${cycle.lateDays} days (Zero Late Fee)</strong></div>
           </div>
 
           <table class="relative z-10 w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
@@ -1203,20 +2102,16 @@
                 <td class="p-2.5 font-medium">Monthly Tuition Fee (${st.mode})</td>
                 <td class="p-2.5 text-right font-semibold">Rs. ${baseFee.toFixed(2)}</td>
               </tr>
-              <tr>
-                <td class="p-2.5 font-medium">Late Fee (${st.lateDays || 0} late days post 30-day month)</td>
-                <td class="p-2.5 text-right font-semibold">Rs. ${lateFee.toFixed(2)}</td>
-              </tr>
               <tr class="bg-slate-50 font-extrabold text-slate-900">
                 <td class="p-2.5">Total Amount</td>
-                <td class="p-2.5 text-right text-indigo-700">Rs. ${grandTotal.toFixed(2)}</td>
+                <td class="p-2.5 text-right text-indigo-700">Rs. ${baseFee.toFixed(2)}</td>
               </tr>
             </tbody>
           </table>
 
           <div class="relative z-10 text-xs text-slate-600 flex items-center justify-between pt-3 border-t border-slate-200">
             <div>
-              <div><strong>Remarks:</strong> ${st.feeRemark || "No advance fee policy applied."}</div>
+              <div><strong>Remarks:</strong> ${st.feeRemark || "No advance fee & zero late fee policy."}</div>
               <div class="text-[11px] text-slate-400 mt-1">Watermarked Official Digital Receipt • Shiv Classes</div>
             </div>
             <div class="text-right">
@@ -1226,8 +2121,8 @@
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2 no-print">
-          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
-            Print / Save PDF Invoice
+          <button type="button" onclick="downloadStudentInvoicePdf('${st.id}')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 shadow-xs">
+            Download
           </button>
         </div>
         `
@@ -1244,7 +2139,7 @@
       openModal(
         "Progress Report Card — Shiv Classes",
         `
-        <div class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
+        <div id="reportSheetContent" class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
           <div class="relative z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
               <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes • Bareilly</div>
@@ -1260,7 +2155,7 @@
           <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
             <div><span class="text-slate-500">Student:</span> <strong>${st.name}</strong></div>
             <div><span class="text-slate-500">Father's Name:</span> <strong>${st.fatherName}</strong></div>
-            <div><span class="text-slate-500">Class:</span> <strong>${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
+            <div><span class="text-slate-500">Board & Class:</span> <strong>${st.board || "CBSE"} • ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
             <div><span class="text-slate-500">Subjects:</span> <strong>${st.subjects.join(", ")}</strong></div>
             <div><span class="text-slate-500">Attendance:</span> <strong>${att.pct}% (P:${att.present}, L:${att.late}, A:${att.absent}, Lv:${att.leave})</strong></div>
             <div><span class="text-slate-500">Mode:</span> <strong>${st.mode}</strong></div>
@@ -1331,8 +2226,8 @@
           </div>
         </div>
         <div class="flex justify-end gap-2 pt-2 no-print">
-          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
-            Print / Save PDF Report Card
+          <button type="button" onclick="downloadStudentReportCardPdf('${st.id}')" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700 shadow-xs">
+            Download
           </button>
         </div>
         `
@@ -1427,6 +2322,23 @@
                 }
                 return `<button onclick="setView('${item.id}')" class="${cls}">${item.label}</button>`;
               }).join("")}
+              <button
+                type="button"
+                onclick="toggleThemeMode()"
+                aria-label="Toggle Dark or Light Mode"
+                title="${state.theme === "dark" ? "Switch to Light Mode" : "Switch to Dark Mode"}"
+                class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-extrabold border transition ${
+                  state.theme === "dark"
+                    ? "bg-slate-800 border-slate-700 text-amber-300 hover:bg-slate-700"
+                    : "bg-slate-100 border-slate-200 text-slate-800 hover:bg-slate-200"
+                }"
+              >
+                ${
+                  state.theme === "dark"
+                    ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><span>Light</span>`
+                    : `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><span>Dark</span>`
+                }
+              </button>
             </nav>
           </div>
         </header>
@@ -1505,7 +2417,7 @@
               <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">Class 1st to 8th</span>
               <h2 class="text-xl font-extrabold text-slate-900">All-Subject Foundation</h2>
               <p class="text-sm text-slate-600 leading-relaxed">
-                Complete CBSE & ICSE syllabus coverage in Mathematics, Science, English, Hindi & SST with weekly chapter tests and clear progress tracking.
+                Complete CBSE, ICSE & UP Board syllabus coverage in Mathematics, Science, English, Hindi & SST with weekly chapter tests and clear progress tracking.
               </p>
               <button onclick="setView('demo')" class="text-xs font-extrabold text-indigo-600 hover:underline pt-1">Book Class 1st–8th Demo &rarr;</button>
             </div>
@@ -1748,7 +2660,7 @@
                   <strong>Shiv Classes</strong> was established in Bareilly with a clear mission: to build rock-solid academic foundations for students of <strong>Class 1st to 8th</strong> and prepare young aspirants for prestigious residential school entrance exams including <strong>Sainik School (AISSEE), Navodaya Vidyalaya (JNVST), RIMC, RMS, BHU CHS, and AMU</strong>.
                 </p>
                 <p>
-                  We believe in complete transparency with parents—featuring weekly evaluated tests, OMR sheet practice, digital attendance logs, and a <strong>strictly post-month fee policy (no advance fees)</strong>.
+                  We believe in complete transparency with parents—featuring weekly evaluated tests, OMR sheet practice, digital attendance logs, and a <strong>strictly post-month fee policy (no advance fees & zero late fee charges)</strong>.
                 </p>
               </div>
 
@@ -1886,7 +2798,7 @@
         const tests = state.weeklyTests.filter(t => t.studentId === student.id);
         const omrs = state.omrMocks.filter(o => o.studentId === student.id);
         const cycle = calculatePostMonthFeeCycle(student.joinDate, student.paidDate, student.feeStatus);
-        const totalFee = (Number(student.feeAmount) || 0) + (Number(student.lateFee) || 0);
+        const baseFee = Number(student.feeAmount) || 0;
 
         return `
           <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
@@ -1894,6 +2806,7 @@
               <div>
                 <div class="flex flex-wrap items-center gap-2">
                   <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">${student.id}</span>
+                  <span class="px-3 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-extrabold">${student.board || "CBSE"}</span>
                   <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">${student.className}${student.entranceExam ? " • " + student.entranceExam : ""}</span>
                   <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${student.mode}</span>
                 </div>
@@ -1902,10 +2815,10 @@
               </div>
               <div class="flex flex-wrap items-center gap-2">
                 <button onclick="openReportCardModal('${student.id}')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
-                  Print Report Card
+                  Report Card
                 </button>
                 <button onclick="openFeeInvoiceModal('${student.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
-                  View Fee Receipt
+                  PDF Invoice
                 </button>
                 <button onclick="logoutStudent()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
                   Sign Out
@@ -1924,18 +2837,25 @@
                 <div class="text-3xl font-black text-slate-900 mt-1">${tests.length}</div>
                 <div class="text-xs text-slate-600 mt-1">${tests[0] ? `Latest: ${tests[0].subject} (${tests[0].percentage}% - ${tests[0].result})` : "Awaiting first test"}</div>
               </div>
-              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs ${cycle.isOverdue ? "ring-2 ring-rose-500 bg-rose-50/40" : ""}">
                 <div class="text-xs font-bold text-slate-500 uppercase">Fee Status (Post-Month Policy)</div>
-                <div class="text-2xl font-black mt-1 ${student.feeStatus === "Paid" ? "text-emerald-600" : student.feeStatus === "Pending" ? "text-rose-600" : "text-amber-600"}">
-                  ${student.feeStatus} — Rs. ${totalFee}
+                <div class="text-2xl font-black mt-1 ${student.feeStatus === "Paid" ? "text-emerald-600" : cycle.isOverdue ? "text-rose-600" : "text-amber-600"}">
+                  ${student.feeStatus} — Rs. ${baseFee}
                 </div>
-                <div class="text-xs text-slate-600 mt-1">Joined: ${student.joinDate} • Month Cycle Due: ${cycle.dueDate}</div>
+                <div class="text-xs text-slate-600 mt-1">Joined: ${student.joinDate} • Due: ${cycle.dueDate} (${cycle.lateDays} late days)</div>
               </div>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
-              <h2 class="text-lg font-extrabold text-slate-900">Fee Ledger & Payment Details</h2>
-              <p class="text-xs text-slate-500">Note: Shiv Classes does not charge advance fees. Monthly fee becomes due after completing 30 days from your Join Date.</p>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900">Fee Ledger & Payment Details</h2>
+                  <p class="text-xs text-slate-500">Note: Shiv Classes does not charge advance fees or late fee charges. Monthly fee becomes due after completing 30 days from your Join Date.</p>
+                </div>
+                <button type="button" onclick="openFeeInvoiceModal('${student.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
+                  PDF Invoice
+                </button>
+              </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
                   <thead class="bg-slate-100 text-slate-700">
@@ -1944,21 +2864,21 @@
                       <th class="p-3">Month Due Date</th>
                       <th class="p-3">Paid Date</th>
                       <th class="p-3">Mode</th>
-                      <th class="p-3">Base Fee</th>
-                      <th class="p-3">Late Days / Fee</th>
+                      <th class="p-3">Monthly Fee</th>
+                      <th class="p-3">Late Days</th>
                       <th class="p-3">Status</th>
                       <th class="p-3">Remarks</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr class="border-t border-slate-200">
+                    <tr class="border-t border-slate-200 ${cycle.isOverdue ? "bg-rose-50" : ""}">
                       <td class="p-3 font-medium">${student.joinDate}</td>
                       <td class="p-3 font-medium">${cycle.dueDate}</td>
                       <td class="p-3">${student.paidDate || "—"}</td>
                       <td class="p-3">${student.paymentMode}</td>
                       <td class="p-3 font-bold">Rs. ${student.feeAmount}</td>
-                      <td class="p-3">${student.lateDays || 0} days (Rs. ${student.lateFee || 0})</td>
-                      <td class="p-3 font-extrabold ${student.feeStatus === "Paid" ? "text-emerald-700" : student.feeStatus === "Pending" ? "text-rose-700" : "text-amber-700"}">${student.feeStatus}</td>
+                      <td class="p-3 font-bold ${cycle.lateDays > 0 ? "text-rose-700" : "text-slate-700"}">${cycle.lateDays} days</td>
+                      <td class="p-3 font-extrabold ${student.feeStatus === "Paid" ? "text-emerald-700" : cycle.isOverdue ? "text-rose-700" : "text-amber-700"}">${student.feeStatus}</td>
                       <td class="p-3 text-slate-600">${student.feeRemark || "—"}</td>
                     </tr>
                   </tbody>
@@ -2039,7 +2959,12 @@
             }
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
-              <h2 class="text-lg font-extrabold text-slate-900">Attendance Log</h2>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900">Attendance Log</h2>
+                <button type="button" onclick="downloadStudentAttendancePdf('${student.id}')" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-extrabold hover:bg-slate-800">
+                  Download
+                </button>
+              </div>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs sm:text-sm text-left border border-slate-200">
                   <thead class="bg-slate-100 text-slate-700">
@@ -2190,7 +3115,7 @@
               </form>
 
               <div class="pt-3 border-t border-slate-100">
-                <button type="button" onclick="state.showAdminForgot = !state.showAdminForgot; renderApp();" class="text-xs font-extrabold text-indigo-600 hover:underline">
+                <button type="button" onclick="state.showAdminForgot = !state.showAdminForgot; renderApp(true);" class="text-xs font-extrabold text-indigo-600 hover:underline">
                   Forgot Password / Reset Admin PIN?
                 </button>
 
@@ -2234,6 +3159,7 @@
 
       if (state.adminTopic === "students") {
         const editStu = state.editingStudentId ? state.students.find(s => s.id === state.editingStudentId) : null;
+        const selectedBoard = editStu ? (editStu.board || "CBSE") : "CBSE";
         const selectedClass = editStu ? editStu.className : "Class 6th";
         const selectedSubjects = editStu ? editStu.subjects : ["All Subjects"];
 
@@ -2272,15 +3198,24 @@
                   <h2 class="text-lg font-extrabold text-slate-900">${editStu ? `Edit Student — ${editStu.name} (${editStu.id})` : "Add / Enroll New Student"}</h2>
                   <p class="text-xs text-slate-500">Student ID is generated automatically (${editStu ? editStu.id : generateNextStudentId()}).</p>
                 </div>
-                ${
-                  editStu
-                    ? `<button type="button" onclick="cancelEditStudent()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Cancel Edit</button>`
-                    : ""
-                }
+                <div class="flex flex-wrap items-center gap-2">
+                  ${
+                    state.deletedStudentStack.length > 0
+                      ? `<button type="button" onclick="undoLastStudentDelete()" class="px-3.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900 hover:bg-amber-200">
+                          &#8634; Undo Delete (${state.deletedStudentStack[0].student.name})
+                        </button>`
+                      : ""
+                  }
+                  ${
+                    editStu
+                      ? `<button type="button" onclick="cancelEditStudent()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Cancel Edit</button>`
+                      : ""
+                  }
+                </div>
               </div>
 
               <form onsubmit="saveStudentRecord(event)" class="space-y-4">
-                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Student ID (Auto)</label>
                     <input type="text" readonly value="${editStu ? editStu.id : generateNextStudentId()}" class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-xl font-extrabold text-indigo-700" />
@@ -2292,6 +3227,12 @@
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Father's Name *</label>
                     <input id="stuFatherName" type="text" required value="${editStu ? editStu.fatherName : ""}" placeholder="Father's full name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">School Board *</label>
+                    <select id="stuBoard" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-semibold">
+                      ${BOARD_OPTIONS.map(b => `<option value="${b}" ${selectedBoard === b ? "selected" : ""}>${b}</option>`).join("")}
+                    </select>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Class / Stream *</label>
@@ -2365,7 +3306,16 @@
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-lg font-extrabold text-slate-900">Enrolled Student Directory (${state.students.length})</h2>
-                <span class="text-xs text-slate-500">Shows both Admin-Set PIN & Student-Set Login Password</span>
+                <div class="flex items-center gap-2">
+                  ${
+                    state.deletedStudentStack.length > 0
+                      ? `<button type="button" onclick="undoLastStudentDelete()" class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900 hover:bg-amber-200">
+                          &#8634; Undo Delete (${state.deletedStudentStack.length})
+                        </button>`
+                      : ""
+                  }
+                  <span class="text-xs text-slate-500">Auto-synced across devices</span>
+                </div>
               </div>
 
               <div class="overflow-x-auto">
@@ -2374,7 +3324,7 @@
                     <tr>
                       <th class="p-3">ID & Name</th>
                       <th class="p-3">Father's Name</th>
-                      <th class="p-3">Class & Subjects</th>
+                      <th class="p-3">Board, Class & Subjects</th>
                       <th class="p-3">WhatsApp & Join Date</th>
                       <th class="p-3">Admin PIN / Student Pass</th>
                       <th class="p-3">WhatsApp Reports & Actions</th>
@@ -2392,8 +3342,11 @@
                           </td>
                           <td class="p-3 font-medium text-slate-800">${st.fatherName}</td>
                           <td class="p-3">
-                            <div class="font-bold text-slate-900">${st.className}${st.entranceExam ? ` (${st.entranceExam})` : ""}</div>
-                            <div class="text-[11px] text-slate-600">${st.subjects.join(", ")}</div>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                              <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-extrabold text-[10px]">${st.board || "CBSE"}</span>
+                              <span class="font-bold text-slate-900">${st.className}${st.entranceExam ? ` (${st.entranceExam})` : ""}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-600 mt-0.5">${st.subjects.join(", ")}</div>
                           </td>
                           <td class="p-3">
                             <div class="font-semibold text-slate-800">${st.phone}</div>
@@ -2435,7 +3388,7 @@
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 class="text-lg font-extrabold text-slate-900">Daily Student Attendance</h2>
-                <p class="text-xs text-slate-500">Mark Present, Absent, Leave, or Late with remarks for every enrolled student in one sheet.</p>
+                <p class="text-xs text-slate-500">Mark Present, Absent, Leave, or Late with remarks, or download an individual student's complete attendance PDF.</p>
               </div>
               <div class="flex items-center gap-2">
                 <label class="text-xs font-bold text-slate-700">Date:</label>
@@ -2449,9 +3402,10 @@
                   <thead class="bg-slate-100 text-slate-700">
                     <tr>
                       <th class="p-3">Student</th>
-                      <th class="p-3">Class</th>
+                      <th class="p-3">Board & Class</th>
                       <th class="p-3">Attendance Status</th>
                       <th class="p-3">Remarks</th>
+                      <th class="p-3 text-center">PDF Sheet</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
@@ -2464,7 +3418,7 @@
                             <div class="font-bold text-slate-900">${st.name}</div>
                             <div class="text-[11px] text-slate-500">${st.id} • Father: ${st.fatherName}</div>
                           </td>
-                          <td class="p-3 text-xs font-semibold">${st.className}</td>
+                          <td class="p-3 text-xs font-semibold">${st.board || "CBSE"} • ${st.className}</td>
                           <td class="p-3">
                             <div class="flex flex-wrap gap-2">
                               ${statuses.map(statusVal => `
@@ -2477,6 +3431,11 @@
                           </td>
                           <td class="p-3">
                             <input id="att_rem_${st.id}" type="text" value="${existing.remark}" placeholder="Optional remark..." class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                          </td>
+                          <td class="p-3 text-center">
+                            <button type="button" onclick="downloadStudentAttendancePdf('${st.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-white text-xs font-extrabold whitespace-nowrap">
+                              Download
+                            </button>
                           </td>
                         </tr>
                       `;
@@ -2492,46 +3451,54 @@
           </div>
         `;
       } else if (state.adminTopic === "tests") {
+        const editTest = state.editingTestId ? state.weeklyTests.find(t => t.id === state.editingTestId) : null;
         topicContent = `
           <div class="space-y-6">
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <h2 class="text-lg font-extrabold text-slate-900">Record Weekly Test Marks</h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900">${editTest ? `Edit Weekly Test (${editTest.id})` : "Record Weekly Test Marks"}</h2>
+                ${
+                  editTest
+                    ? `<button type="button" onclick="cancelEditWeeklyTest()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Cancel Edit</button>`
+                    : ""
+                }
+              </div>
               <form onsubmit="saveWeeklyTest(event)" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Select Student *</label>
                     <select id="wtStudentId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                      ${state.students.map(s => `<option value="${s.id}">${s.name} (${s.id} - ${s.className})</option>`).join("")}
+                      ${state.students.map(s => `<option value="${s.id}" ${editTest?.studentId === s.id ? "selected" : ""}>${s.name} (${s.id} - ${s.className})</option>`).join("")}
                     </select>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Test Date *</label>
-                    <input id="wtDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="wtDate" type="date" required value="${editTest ? editTest.date : new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
                     <select id="wtSubject" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                      ${ALL_SUBJECT_OPTIONS.filter(s => s !== "All Subjects").map(sub => `<option value="${sub}">${sub}</option>`).join("")}
+                      ${ALL_SUBJECT_OPTIONS.filter(s => s !== "All Subjects").map(sub => `<option value="${sub}" ${editTest?.subject === sub ? "selected" : ""}>${sub}</option>`).join("")}
                     </select>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Chapter / Topic *</label>
-                    <input id="wtTopic" type="text" required placeholder="e.g. Algebra Basics" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="wtTopic" type="text" required value="${editTest ? editTest.topic : ""}" placeholder="e.g. Algebra Basics" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Obtained Marks *</label>
-                    <input id="wtObtained" type="number" step="0.5" required oninput="previewWeeklyTestAutoCalc()" placeholder="e.g. 44" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="wtObtained" type="number" step="0.5" required value="${editTest ? editTest.obtained : ""}" oninput="previewWeeklyTestAutoCalc()" placeholder="e.g. 44" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Total Marks *</label>
-                    <input id="wtTotal" type="number" required value="50" oninput="previewWeeklyTestAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="wtTotal" type="number" required value="${editTest ? editTest.total : 50}" oninput="previewWeeklyTestAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Custom Remark (Optional)</label>
-                    <input id="wtCustomRemark" type="text" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="wtCustomRemark" type="text" value="${editTest ? editTest.remark : ""}" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                 </div>
 
@@ -2540,13 +3507,13 @@
                 </div>
 
                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
-                  Save Weekly Test Score
+                  ${editTest ? "Update Weekly Test Score" : "Save Weekly Test Score"}
                 </button>
               </form>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
-              <h3 class="text-base font-extrabold text-slate-900">Recorded Weekly Tests</h3>
+              <h3 class="text-base font-extrabold text-slate-900">Recorded Weekly Tests (${state.weeklyTests.length})</h3>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left border border-slate-200">
                   <thead class="bg-slate-100 text-slate-700">
@@ -2556,7 +3523,8 @@
                       <th class="p-3">Subject & Topic</th>
                       <th class="p-3">Marks</th>
                       <th class="p-3">% & Pass/Fail</th>
-                      <th class="p-3">Auto Remark</th>
+                      <th class="p-3">Remark</th>
+                      <th class="p-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
@@ -2565,11 +3533,21 @@
                       return `
                         <tr>
                           <td class="p-3">${t.date}</td>
-                          <td class="p-3 font-bold">${st ? st.name : t.studentId}</td>
+                          <td class="p-3 font-bold">${st ? `${st.name} (${st.id})` : t.studentId}</td>
                           <td class="p-3"><strong>${t.subject}</strong> — ${t.topic}</td>
                           <td class="p-3 font-bold">${t.obtained} / ${t.total}</td>
                           <td class="p-3 font-extrabold ${t.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${t.percentage}% (${t.result})</td>
                           <td class="p-3 text-slate-600">${t.remark}</td>
+                          <td class="p-3">
+                            <div class="flex items-center gap-1.5">
+                              <button type="button" onclick="startEditWeeklyTest('${t.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">
+                                Edit
+                              </button>
+                              <button type="button" onclick="deleteWeeklyTest('${t.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100">
+                                Delete
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       `;
                     }).join("")}
@@ -2580,46 +3558,54 @@
           </div>
         `;
       } else if (state.adminTopic === "omr") {
+        const editOmr = state.editingOmrId ? state.omrMocks.find(o => o.id === state.editingOmrId) : null;
         topicContent = `
           <div class="space-y-6">
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-              <h2 class="text-lg font-extrabold text-slate-900">Record Entrance OMR Mock Score</h2>
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900">${editOmr ? `Edit Entrance OMR Score (${editOmr.id})` : "Record Entrance OMR Mock Score"}</h2>
+                ${
+                  editOmr
+                    ? `<button type="button" onclick="cancelEditOmrMock()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Cancel Edit</button>`
+                    : ""
+                }
+              </div>
               <form onsubmit="saveOmrMock(event)" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Select Student *</label>
                     <select id="omrStudentId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                      ${state.students.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join("")}
+                      ${state.students.map(s => `<option value="${s.id}" ${editOmr?.studentId === s.id ? "selected" : ""}>${s.name} (${s.id})</option>`).join("")}
                     </select>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Test Date *</label>
-                    <input id="omrDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="omrDate" type="date" required value="${editOmr ? editOmr.date : new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Entrance Exam *</label>
                     <select id="omrExamName" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
-                      ${ENTRANCE_EXAMS.map(ex => `<option value="${ex.shortName}">${ex.shortName}</option>`).join("")}
+                      ${ENTRANCE_EXAMS.map(ex => `<option value="${ex.shortName}" ${editOmr?.examName === ex.shortName ? "selected" : ""}>${ex.shortName}</option>`).join("")}
                     </select>
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">OMR Paper Code *</label>
-                    <input id="omrPaperCode" type="text" required placeholder="e.g. AISSEE-MOCK-05" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="omrPaperCode" type="text" required value="${editOmr ? editOmr.paperCode : ""}" placeholder="e.g. AISSEE-MOCK-05" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Obtained Marks *</label>
-                    <input id="omrObtained" type="number" step="0.5" required oninput="previewOmrAutoCalc()" placeholder="e.g. 168" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="omrObtained" type="number" step="0.5" required value="${editOmr ? editOmr.obtained : ""}" oninput="previewOmrAutoCalc()" placeholder="e.g. 168" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Total Marks *</label>
-                    <input id="omrTotal" type="number" required value="200" oninput="previewOmrAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="omrTotal" type="number" required value="${editOmr ? editOmr.total : 200}" oninput="previewOmrAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Custom Remark (Optional)</label>
-                    <input id="omrCustomRemark" type="text" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="omrCustomRemark" type="text" value="${editOmr ? editOmr.remark : ""}" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
                 </div>
 
@@ -2628,13 +3614,13 @@
                 </div>
 
                 <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
-                  Save Entrance OMR Score
+                  ${editOmr ? "Update Entrance OMR Score" : "Save Entrance OMR Score"}
                 </button>
               </form>
             </div>
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
-              <h3 class="text-base font-extrabold text-slate-900">Recorded Entrance OMR Evaluations</h3>
+              <h3 class="text-base font-extrabold text-slate-900">Recorded Entrance OMR Evaluations (${state.omrMocks.length})</h3>
               <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left border border-slate-200">
                   <thead class="bg-indigo-50 text-indigo-900">
@@ -2644,7 +3630,8 @@
                       <th class="p-3">Exam & Paper</th>
                       <th class="p-3">Marks</th>
                       <th class="p-3">% & Pass/Fail</th>
-                      <th class="p-3">Auto Remark</th>
+                      <th class="p-3">Remark</th>
+                      <th class="p-3">Actions</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-200">
@@ -2653,11 +3640,21 @@
                       return `
                         <tr>
                           <td class="p-3">${o.date}</td>
-                          <td class="p-3 font-bold">${st ? st.name : o.studentId}</td>
+                          <td class="p-3 font-bold">${st ? `${st.name} (${st.id})` : o.studentId}</td>
                           <td class="p-3"><strong>${o.examName}</strong> (${o.paperCode})</td>
                           <td class="p-3 font-bold">${o.obtained} / ${o.total}</td>
                           <td class="p-3 font-extrabold ${o.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${o.percentage}% (${o.result})</td>
                           <td class="p-3 text-slate-600">${o.remark}</td>
+                          <td class="p-3">
+                            <div class="flex items-center gap-1.5">
+                              <button type="button" onclick="startEditOmrMock('${o.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">
+                                Edit
+                              </button>
+                              <button type="button" onclick="deleteOmrMock('${o.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100">
+                                Delete
+                              </button>
+                            </div>
+                          </td>
                         </tr>
                       `;
                     }).join("")}
@@ -2668,13 +3665,23 @@
           </div>
         `;
       } else if (state.adminTopic === "fees") {
+        const overdueCount = state.students.filter(st => calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).isOverdue).length;
         topicContent = `
           <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Fee Management Ledger (Post-Month Policy — No Advance Fee)</h2>
-              <p class="text-xs text-slate-500">
-                Fee becomes due 30 days after the student's Join Date. Record Paid Date, Payment Mode (Cash/UPI/Bank), Late Days, Late Fee, and send WhatsApp Receipts or Reminders.
-              </p>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Fee Management Ledger (Zero Advance & Zero Late Fee Policy)</h2>
+                <p class="text-xs text-slate-500">
+                  Fee becomes due 30 days after Join Date. Late days are auto-counted from Join Date vs Paid Date. Overdue unpaid students are highlighted in red.
+                </p>
+              </div>
+              ${
+                overdueCount > 0
+                  ? `<span class="px-3 py-1.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-800 text-xs font-extrabold">
+                      ${overdueCount} Student(s) Month Completed & Fee Pending!
+                    </span>`
+                  : `<span class="px-3 py-1.5 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">All Due Fees Up to Date</span>`
+              }
             </div>
 
             <div class="overflow-x-auto">
@@ -2684,7 +3691,7 @@
                     <th class="p-3">Student & Join Date</th>
                     <th class="p-3">1-Month Due Date</th>
                     <th class="p-3">Paid Date & Mode</th>
-                    <th class="p-3">Late Days & Late Fee</th>
+                    <th class="p-3">Auto Late Days</th>
                     <th class="p-3">Status & Remarks</th>
                     <th class="p-3">Save & WhatsApp / PDF</th>
                   </tr>
@@ -2693,44 +3700,46 @@
                   ${state.students.map(st => {
                     const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
                     const waMsgs = getStudentWhatsAppMessages(st);
+                    const rowHighlight = cycle.isOverdue ? "bg-rose-50/90 border-l-4 border-l-rose-600" : "";
                     return `
-                      <tr>
+                      <tr class="${rowHighlight}">
                         <td class="p-3">
-                          <div class="font-bold text-slate-900">${st.name} (${st.id})</div>
-                          <div class="text-[11px] text-slate-500">Joined: ${st.joinDate} • Base: Rs. ${st.feeAmount}</div>
+                          <div class="flex items-center gap-1.5">
+                            <span class="font-bold text-slate-900">${st.name} (${st.id})</span>
+                            ${cycle.isOverdue ? `<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-extrabold">FEE DUE!</span>` : ""}
+                          </div>
+                          <div class="text-[11px] text-slate-600">Joined: <strong>${st.joinDate}</strong> • Fee: <strong>Rs. ${st.feeAmount}</strong></div>
                         </td>
                         <td class="p-3">
                           <div class="font-bold text-slate-800">${cycle.dueDate}</div>
-                          <span class="text-[11px] ${cycle.monthCompleted ? "text-amber-700 font-semibold" : "text-slate-500"}">
-                            ${cycle.monthCompleted ? "Month Completed" : "Month Running"}
+                          <span class="text-[11px] ${cycle.isOverdue ? "text-rose-700 font-extrabold" : cycle.monthCompleted ? "text-emerald-700 font-semibold" : "text-slate-500"}">
+                            ${cycle.isOverdue ? "Month Completed — Unpaid" : cycle.monthCompleted ? "Month Completed" : "Month Running"}
                           </span>
                         </td>
                         <td class="p-3 space-y-1.5">
-                          <input id="feePaidDate_${st.id}" type="date" value="${st.paidDate || ""}" class="w-full px-2 py-1 border border-slate-300 rounded-lg" />
-                          <select id="feeMode_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg">
+                          <input id="feePaidDate_${st.id}" type="date" value="${st.paidDate || ""}" onchange="onFeePaidDateChange('${st.id}')" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white" />
+                          <select id="feeMode_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white">
                             <option value="Pending" ${st.paymentMode === "Pending" ? "selected" : ""}>Pending</option>
                             <option value="UPI" ${st.paymentMode === "UPI" ? "selected" : ""}>UPI</option>
                             <option value="Cash" ${st.paymentMode === "Cash" ? "selected" : ""}>Cash</option>
                             <option value="Bank Transfer" ${st.paymentMode === "Bank Transfer" ? "selected" : ""}>Bank Transfer</option>
                           </select>
                         </td>
-                        <td class="p-3 space-y-1.5">
-                          <div class="flex items-center gap-1">
-                            <span class="text-[11px] text-slate-500 w-12">Days:</span>
-                            <input id="feeLateDays_${st.id}" type="number" value="${st.lateDays ?? cycle.lateDays}" class="w-20 px-2 py-1 border border-slate-300 rounded-lg" />
-                          </div>
-                          <div class="flex items-center gap-1">
-                            <span class="text-[11px] text-slate-500 w-12">Fee Rs:</span>
-                            <input id="feeLateFee_${st.id}" type="number" value="${st.lateFee ?? cycle.suggestedLateFee}" class="w-20 px-2 py-1 border border-slate-300 rounded-lg" />
+                        <td class="p-3">
+                          <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 inline-block">
+                            <span id="feeLateDaysDisplay_${st.id}" class="font-extrabold text-xs ${cycle.lateDays > 0 ? "text-rose-700" : "text-emerald-700"}">
+                              ${cycle.lateDays} days
+                            </span>
+                            <div class="text-[10px] text-slate-400">Auto-counted</div>
                           </div>
                         </td>
                         <td class="p-3 space-y-1.5">
-                          <select id="feeStatus_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg font-bold">
+                          <select id="feeStatus_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg font-bold bg-white">
                             <option value="Running" ${st.feeStatus === "Running" ? "selected" : ""}>Running (No Advance)</option>
                             <option value="Pending" ${st.feeStatus === "Pending" ? "selected" : ""}>Pending</option>
                             <option value="Paid" ${st.feeStatus === "Paid" ? "selected" : ""}>Paid</option>
                           </select>
-                          <input id="feeRemark_${st.id}" type="text" value="${st.feeRemark || ""}" placeholder="Fee remarks..." class="w-full px-2 py-1 border border-slate-300 rounded-lg" />
+                          <input id="feeRemark_${st.id}" type="text" value="${st.feeRemark || ""}" placeholder="Fee remarks..." class="w-full px-2 py-1 border border-slate-300 rounded-lg bg-white" />
                         </td>
                         <td class="p-3 space-y-1.5">
                           <button type="button" onclick="updateStudentFeeRecord('${st.id}')" class="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700">
@@ -2762,12 +3771,18 @@
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Auto-Saved in Browser</span>
-                  <h2 class="text-lg font-extrabold text-slate-900">Data Backup, Export & Restore</h2>
-                  <p class="text-xs text-slate-500">All changes auto-save locally. Download a full JSON backup or Excel CSV sheet anytime, or restore from a previous JSON backup.</p>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Cross-Device Cloud Sync Active</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Cloud Sync, Data Backup, Export & Restore</h2>
+                  <p class="text-xs text-slate-500">Every save automatically syncs to Cloud so changes on your phone appear on other phones and laptops. You can also force-sync or download backups below.</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="pushPortalDataToCloud(true)" class="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold hover:bg-sky-700">
+                  Sync Now to Cloud
+                </button>
+                <button type="button" onclick="pullPortalDataFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold hover:bg-slate-700">
+                  Refresh from Cloud
+                </button>
                 <button type="button" onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
                   Download Full Backup (.JSON)
                 </button>
@@ -2836,9 +3851,14 @@
                 <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes Management</span>
                 <h1 class="text-2xl font-black text-slate-900">Admin Panel</h1>
               </div>
-              <button onclick="state.isAdminAuthenticated = false; renderApp();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
-                Lock Admin Panel
-              </button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="pushPortalDataToCloud(true)" id="cloudStatusBadge" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold hover:bg-emerald-100">
+                  Cloud: ${state.cloudSyncStatus}
+                </button>
+                <button onclick="state.isAdminAuthenticated = false; renderApp(true);" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
+                  Lock Admin Panel
+                </button>
+              </div>
             </div>
 
             <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
@@ -2918,8 +3938,10 @@
     // =========================================================================
     // 8. MAIN RENDER LOOP
     // =========================================================================
-    function renderApp() {
-      savePortalData();
+    function renderApp(skipSave = false) {
+      if (!skipSave) {
+        savePortalData(false);
+      }
       const root = document.getElementById("root");
       if (!root) return;
 
@@ -2959,9 +3981,15 @@
     }
 
     window.addEventListener("DOMContentLoaded", () => {
+      initThemeMode();
       loadPortalData();
       initEmailJsSafe();
-      renderApp();
+      renderApp(true);
+      pullPortalDataFromCloud(false);
+    });
+
+    window.addEventListener("focus", () => {
+      pullPortalDataFromCloud(false);
     });
   </script>
 </body>
