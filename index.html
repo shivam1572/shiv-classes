@@ -4416,4 +4416,15 @@
     });
   </script>
 </body>
+  
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register(
+      "/shiv-classes/sw.js"
+    ).catch(console.error);
+  });
+}
+</script>
+
 </html>
