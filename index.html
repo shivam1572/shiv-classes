@@ -190,8 +190,10 @@
 
     html.dark .print-sheet,
     html.dark .print-sheet * {
-      background-color: #ffffff !important;
       color: #0f172a !important;
+    }
+    html.dark .print-sheet {
+      background-color: #ffffff !important;
     }
   </style>
 </head>
@@ -221,6 +223,11 @@
     const EMAILJS_SERVICE_ID = "service_uit73cq";
     const EMAILJS_TEMPLATE_ID = "template_edn2fur";
 
+    const SUPABASE_URL = "https://lnvdickuxmcvqvoiqqeg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_G8kE1BO80AJ9z9iXaoD8Fw_r8T7jAk_";
+    const SUPABASE_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/shiv_classes_state`;
+    const SUPABASE_ROW_ID = "main_portal";
+
     const ADMIN_EMAIL_DEFAULT = "shivamrajpu1572@gmail.com";
     const PORTAL_CONTACT_EMAIL = "shivclassesedu@gmail.com";
     const PORTAL_ADDRESS = "Shiv Nagar Colony, Bareilly, Uttar Pradesh";
@@ -244,13 +251,7 @@
     const PORTAL_PHONE = "917505118283";
     const PORTAL_DISPLAY_PHONE = "+91 7505118283";
     const STORAGE_KEY = "shiv_classes_portal_data_v2";
-    const THEME_STORAGE_KEY = "shiv_classes_theme_mode_v1";
-
-    // Cross-Device Supabase Cloud Auto-Sync Configuration
-    const SUPABASE_URL = "https://lnvdickuxmcvqvoiqqeg.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_G8kE1BO80AJ9z9iXaoD8Fw_r8T7jAk_";
-    const SUPABASE_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/shiv_classes_state`;
-    const SUPABASE_ROW_ID = "shiv_classes_bareilly_main";
+    const THEME_STORAGE_KEY = "shiv_classes_theme_v1";
 
     const ENTRANCE_EXAMS = [
       {
@@ -370,6 +371,7 @@
       deletedStudentStack: [],
       editingTestId: null,
       editingOmrId: null,
+      signatureDataUrl: "",
       cloudSyncStatus: "Synced",
       lastUpdatedAt: "2026-12-10T12:04:07.879Z",
       attendanceDate: new Date().toISOString().slice(0, 10),
@@ -655,6 +657,7 @@
       return {
         updatedAt: state.lastUpdatedAt,
         adminPin: state.adminPin,
+        signatureDataUrl: state.signatureDataUrl || "",
         students: state.students,
         otpRequests: state.otpRequests,
         attendance: state.attendance,
@@ -667,6 +670,7 @@
     function applyParsedPortalPayload(parsed) {
       if (!parsed || typeof parsed !== "object") return false;
       if (parsed.adminPin) state.adminPin = String(parsed.adminPin);
+      if (typeof parsed.signatureDataUrl === "string") state.signatureDataUrl = parsed.signatureDataUrl;
       if (Array.isArray(parsed.students)) {
         state.students = parsed.students.map(st => ({
           board: "CBSE",
@@ -1689,6 +1693,368 @@
     }
 
     // =========================================================================
+    // 4B. OFFICIAL STAMP & DIGITAL SIGNATURE MANAGEMENT
+    // =========================================================================
+    let _sigDrawing = false;
+    function initSignatureCanvas() {
+      const canvas = document.getElementById("adminSigCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.lineWidth = 2.6;
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#1e1b4b";
+
+      const getPos = evt => {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+        const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+        return {
+          x: (clientX - rect.left) * (canvas.width / rect.width),
+          y: (clientY - rect.top) * (canvas.height / rect.height)
+        };
+      };
+
+      const startDraw = evt => {
+        evt.preventDefault();
+        _sigDrawing = true;
+        const pos = getPos(evt);
+        ctx.beginPath();
+        ctx.moveTo(pos.x, pos.y);
+      };
+
+      const moveDraw = evt => {
+        if (!_sigDrawing) return;
+        evt.preventDefault();
+        const pos = getPos(evt);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+      };
+
+      const endDraw = () => {
+        _sigDrawing = false;
+      };
+
+      canvas.onmousedown = startDraw;
+      canvas.onmousemove = moveDraw;
+      window.onmouseup = endDraw;
+      canvas.ontouchstart = startDraw;
+      canvas.ontouchmove = moveDraw;
+      canvas.ontouchend = endDraw;
+    }
+
+    function clearSignatureCanvas() {
+      const canvas = document.getElementById("adminSigCanvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function saveDrawnSignature() {
+      const canvas = document.getElementById("adminSigCanvas");
+      if (!canvas) return;
+      state.signatureDataUrl = canvas.toDataURL("image/png");
+      savePortalData(false);
+      showToast("Digital signature saved & synced to Cloud for all receipts & report cards!", "success");
+      renderApp(true);
+    }
+
+    function handleSignatureFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const img = new Image();
+        img.onload = () => {
+          const off = document.createElement("canvas");
+          const maxW = 420;
+          const scale = Math.min(1, maxW / img.width);
+          off.width = Math.round(img.width * scale);
+          off.height = Math.round(img.height * scale);
+          const ctx = off.getContext("2d");
+          ctx.drawImage(img, 0, 0, off.width, off.height);
+          // Remove light/beige/white paper background cleanly and convert strokes to crisp Red Pen ink
+          const imgData = ctx.getImageData(0, 0, off.width, off.height);
+          const d = imgData.data;
+          for (let i = 0; i < d.length; i += 4) {
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum > 185) {
+              d[i + 3] = 0;
+            } else {
+              // Crisp Red Pen ink (#dc2626) with smooth anti-aliased edge alpha
+              const inkStrength = Math.min(1, Math.max(0.35, (195 - lum) / 145));
+              d[i] = 220;
+              d[i + 1] = 24;
+              d[i + 2] = 24;
+              d[i + 3] = Math.round(inkStrength * 255);
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+          state.signatureDataUrl = off.toDataURL("image/png");
+          savePortalData(false);
+          showToast("Signature photo uploaded in Red Pen ink & synced to Cloud!", "success");
+          renderApp(true);
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeSavedSignature() {
+      state.signatureDataUrl = "";
+      savePortalData(false);
+      showToast("Signature reset to default red pen signature.", "info");
+      renderApp(true);
+    }
+
+    function getOfficialStampSvgHtml(sizePx = 104) {
+      // Render the circular stamp onto a high-DPI offscreen canvas and return a crisp PNG <img>
+      // so it displays reliably behind the red signature across all browsers & dark/light modes.
+      if (!window._shivClassesStampPng) {
+        try {
+          const c = document.createElement("canvas");
+          c.width = 320;
+          c.height = 320;
+          const ctx = c.getContext("2d");
+          const cx = 160, cy = 160;
+          const ink = "rgba(49, 46, 129, 0.44)";
+
+          ctx.strokeStyle = ink;
+          ctx.fillStyle = ink;
+          ctx.textAlign = "center";
+          ctx.textBaseline = "middle";
+
+          // Outer & Inner Stamp Circles
+          ctx.lineWidth = 7.5;
+          ctx.beginPath(); ctx.arc(cx, cy, 146, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.lineWidth = 2.6;
+          ctx.beginPath(); ctx.arc(cx, cy, 134, 0, Math.PI * 2); ctx.stroke();
+
+          ctx.lineWidth = 3.2;
+          ctx.beginPath(); ctx.arc(cx, cy, 92, 0, Math.PI * 2); ctx.stroke();
+
+          const drawArcChars = (str, radius, startDeg, stepDeg, isBottom, fontSpec) => {
+            ctx.font = fontSpec;
+            for (let i = 0; i < str.length; i++) {
+              const deg = startDeg + (isBottom ? -i * stepDeg : i * stepDeg);
+              const rad = (deg * Math.PI) / 180;
+              const x = cx + radius * Math.cos(rad);
+              const y = cy + radius * Math.sin(rad);
+              ctx.save();
+              ctx.translate(x, y);
+              ctx.rotate(((isBottom ? deg - 90 : deg + 90) * Math.PI) / 180);
+              ctx.fillText(str[i], 0, 0);
+              ctx.restore();
+            }
+          };
+
+          drawArcChars("SHIV CLASSES", 113, -148, 10.6, false, "900 28px Inter, Arial, sans-serif");
+          drawArcChars("BAREILLY (U.P.)", 113, 148, 8.9, true, "900 24px Inter, Arial, sans-serif");
+          drawArcChars("★ FOUNDED IN 2026 ★", 76, -145, 6.2, false, "800 13px Inter, Arial, sans-serif");
+
+          // Side Stars
+          ctx.font = "900 17px Arial, sans-serif";
+          ctx.fillText("★", 34, 152);
+          ctx.fillText("★", 34, 170);
+          ctx.fillText("★", 286, 152);
+          ctx.fillText("★", 286, 170);
+
+          // Center Graduation Cap + Open Book Emblem
+          ctx.beginPath();
+          ctx.moveTo(cx, 105);
+          ctx.lineTo(cx + 42, 121);
+          ctx.lineTo(cx, 137);
+          ctx.lineTo(cx - 42, 121);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(cx - 22, 130);
+          ctx.lineTo(cx - 22, 143);
+          ctx.quadraticCurveTo(cx, 150, cx + 22, 143);
+          ctx.lineTo(cx + 22, 130);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(cx + 37, 123);
+          ctx.lineTo(cx + 37, 147);
+          ctx.stroke();
+
+          ctx.lineWidth = 3.5;
+          ctx.beginPath();
+          ctx.moveTo(cx - 38, 168);
+          ctx.quadraticCurveTo(cx - 19, 159, cx, 169);
+          ctx.quadraticCurveTo(cx + 19, 159, cx + 38, 168);
+          ctx.lineTo(cx + 33, 153);
+          ctx.quadraticCurveTo(cx + 16, 146, cx, 154);
+          ctx.quadraticCurveTo(cx - 16, 146, cx - 33, 153);
+          ctx.closePath();
+          ctx.stroke();
+
+          // Center ESTD. 2026 Text
+          ctx.font = "900 19px Inter, Arial, sans-serif";
+          ctx.fillText("ESTD. 2026", cx, 193);
+          ctx.font = "800 11px Inter, Arial, sans-serif";
+          ctx.fillText("COACHING & TUTORIALS", cx, 211);
+
+          window._shivClassesStampPng = c.toDataURL("image/png");
+        } catch (err) {
+          window._shivClassesStampPng = "";
+        }
+      }
+      if (window._shivClassesStampPng) {
+        return `<img src="${window._shivClassesStampPng}" alt="Shiv Classes Official Stamp" style="width:${sizePx}px;height:${sizePx}px;object-fit:contain;display:block;" />`;
+      }
+      return "";
+    }
+
+    function getSignaturePreviewHtml() {
+      if (state.signatureDataUrl) {
+        return `<img src="${state.signatureDataUrl}" alt="Shivam Verma Red Signature" class="h-12 max-w-[165px] object-contain mx-auto drop-shadow-[0_1px_1px_rgba(255,255,255,0.9)]" />`;
+      }
+      // Exact vector replica of Shivam Verma's handwritten signature in crisp Red Pen ink (#dc2626)
+      return `
+        <svg width="162" height="50" viewBox="0 0 320 98" xmlns="http://www.w3.org/2000/svg" class="mx-auto drop-shadow-[0_1px_1px_rgba(255,255,255,0.95)]">
+          <!-- Capital 'S' -->
+          <path d="M52,33 C47,26 24,29 18,41 C13,51 44,51 46,61 C47,69 27,73 21,67 C17,63 36,49 62,33" fill="none" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'h' -->
+          <path d="M62,18 C64,34 61,52 58,64 C63,54 71,45 76,47 C80,49 77,61 83,61 C88,61 93,53 96,47" fill="none" stroke="#dc2626" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'i' + dot -->
+          <path d="M96,47 C95,54 95,60 100,60 C104,60 108,53 111,46" fill="none" stroke="#dc2626" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="97" cy="34" r="2.7" fill="#dc2626" />
+          <!-- 'v' -->
+          <path d="M111,46 C113,54 116,60 119,60 C123,60 127,50 130,44" fill="none" stroke="#dc2626" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'a' -->
+          <path d="M148,46 C141,43 132,49 132,56 C132,61 141,60 147,51 C147,56 148,60 152,59 C156,58 159,51 162,46" fill="none" stroke="#dc2626" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'm' -->
+          <path d="M162,46 C162,52 161,58 161,59 C164,51 169,45 173,46 C176,47 175,55 175,58 C179,50 184,44 188,45 C191,46 189,56 193,58" fill="none" stroke="#dc2626" stroke-width="3.9" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Capital 'V' -->
+          <path d="M214,22 C217,35 219,50 221,57 C226,47 233,31 238,20" fill="none" stroke="#dc2626" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'e' -->
+          <path d="M235,48 C242,48 248,44 247,40 C246,37 238,39 236,47 C235,54 242,57 249,53" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'r' -->
+          <path d="M249,53 C253,48 256,41 257,39 C260,39 264,41 267,40 C266,46 265,52 267,54" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'm' -->
+          <path d="M267,54 C270,46 274,40 277,41 C280,42 278,50 278,53 C282,45 286,40 289,41 C292,42 290,50 293,52" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+          <!-- 'a' -->
+          <path d="M311,40 C304,38 296,44 296,50 C296,55 304,54 310,45 C309,51 307,57 303,62" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round" />
+
+          <!-- Signature Underline Stroke -->
+          <path d="M68,84 Q188,69 312,56" fill="none" stroke="#dc2626" stroke-width="3.8" stroke-linecap="round" />
+        </svg>
+      `;
+    }
+
+    function getStampWithRedSignatureBlockHtml(stampSize = 104) {
+      return `
+        <div style="position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:185px;padding-top:4px;">
+          <div style="position:relative;display:flex;align-items:center;justify-content:center;width:180px;height:${stampSize}px;">
+            <!-- 1. Official Shiv Classes Round Stamp Underneath -->
+            <div style="position:relative;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+              ${getOfficialStampSvgHtml(stampSize)}
+            </div>
+            <!-- 2. Crisp Red Pen Signature Overlaid Directly on Top -->
+            <div style="position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;pointer-events:none;">
+              ${getSignaturePreviewHtml()}
+            </div>
+          </div>
+          <div style="text-align:center;margin-top:-2px;position:relative;z-index:3;">
+            <div style="font-size:12px;font-weight:800;color:#0f172a;line-height:1.2;">Shivam Verma</div>
+            <div style="font-size:10px;font-weight:600;color:#64748b;">Authorized Signatory</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function drawOfficialStampOnJsPdf(doc, cx, cy, r) {
+      // Embed the exact same crisp high-DPI round stamp PNG underneath the red signature in PDFs
+      getOfficialStampSvgHtml(104);
+      if (window._shivClassesStampPng) {
+        try {
+          const d = r * 2;
+          doc.addImage(window._shivClassesStampPng, "PNG", cx - r, cy - r, d, d);
+          return;
+        } catch (err) {}
+      }
+      doc.saveGraphicsState();
+      doc.setDrawColor(135, 140, 195);
+      doc.setTextColor(135, 140, 195);
+      doc.setLineWidth(0.95);
+      doc.circle(cx, cy, r, "S");
+      doc.setLineWidth(0.4);
+      doc.circle(cx, cy, r - 6.8, "S");
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(6.5);
+      doc.text("SHIV CLASSES", cx, cy - r + 4.8, { align: "center" });
+      doc.text("ESTD. 2026", cx, cy + 4.2, { align: "center" });
+      doc.text("BAREILLY (U.P.)", cx, cy + r - 3.6, { align: "center" });
+      doc.restoreGraphicsState();
+    }
+
+    function drawRedPenSignatureOnJsPdf(doc, cx, cy) {
+      if (state.signatureDataUrl) {
+        try {
+          doc.addImage(state.signatureDataUrl, "PNG", cx - 19, cy - 8, 38, 15);
+          return;
+        } catch (err) {}
+      }
+
+      // Crisp Red Pen Vector Signature ("Shivam Verma" + underline) overlaid right over the stamp center
+      doc.saveGraphicsState();
+      doc.setDrawColor(220, 24, 24);
+      doc.setFillColor(220, 24, 24);
+      doc.setLineWidth(0.75);
+
+      const ox = cx - 20;
+      const oy = cy - 6.5;
+      const s = 0.135;
+      const pt = (x, y) => [ox + x * s, oy + y * s];
+
+      const drawPoly = pts => {
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [x1, y1] = pt(pts[i][0], pts[i][1]);
+          const [x2, y2] = pt(pts[i + 1][0], pts[i + 1][1]);
+          doc.line(x1, y1, x2, y2);
+        }
+      };
+
+      // 'S'
+      drawPoly([[52, 33], [38, 28], [22, 34], [18, 42], [30, 48], [45, 55], [44, 65], [30, 71], [20, 67], [34, 52], [62, 33]]);
+      // 'h'
+      drawPoly([[62, 18], [62, 42], [58, 64], [66, 51], [75, 47], [79, 55], [83, 61], [96, 47]]);
+      // 'i' + dot
+      drawPoly([[96, 47], [96, 59], [103, 59], [111, 46]]);
+      const [dx, dy] = pt(97, 34);
+      doc.circle(dx, dy, 0.42, "F");
+      // 'v'
+      drawPoly([[111, 46], [118, 60], [130, 44]]);
+      // 'a'
+      drawPoly([[148, 46], [138, 45], [132, 53], [136, 60], [146, 53], [148, 59], [155, 57], [162, 46]]);
+      // 'm'
+      drawPoly([[162, 46], [161, 59], [168, 47], [174, 47], [175, 58], [182, 46], [188, 46], [193, 58]]);
+
+      // 'V'
+      drawPoly([[214, 22], [218, 42], [221, 57], [230, 38], [238, 20]]);
+      // 'e'
+      drawPoly([[236, 48], [246, 45], [246, 39], [238, 41], [236, 50], [243, 55], [249, 53]]);
+      // 'r'
+      drawPoly([[249, 53], [257, 39], [266, 40], [267, 54]]);
+      // 'm'
+      drawPoly([[267, 54], [274, 41], [278, 43], [278, 53], [285, 41], [290, 42], [293, 52]]);
+      // 'a'
+      drawPoly([[311, 40], [301, 40], [296, 48], [300, 54], [309, 46], [307, 55], [303, 62]]);
+
+      // Signature Underline Stroke
+      drawPoly([[68, 84], [188, 70], [312, 56]]);
+      doc.restoreGraphicsState();
+    }
+
+    // =========================================================================
     // 5. DIRECT VECTOR PDF ENGINE (ZERO BLANK PAGES) — INVOICE, REPORT & ATTENDANCE
     // =========================================================================
     function createShivClassesJsPdf(titleTag, subHeading) {
@@ -1734,21 +2100,30 @@
     }
 
     function addJsPdfFooter(doc, noteText) {
+      const stampCenterX = 173;
+      const stampCenterY = 256;
+
+      // 1. Stamp first underneath (soft opacity so sign stays clearly visible)
+      drawOfficialStampOnJsPdf(doc, stampCenterX, stampCenterY, 15.5);
+
+      // 2. Red Pen Signature overlaid directly on top of the stamp
+      drawRedPenSignatureOnJsPdf(doc, stampCenterX, stampCenterY);
+
       doc.setDrawColor(203, 213, 225);
-      doc.line(14, 272, 196, 272);
+      doc.line(14, 278, 196, 278);
       doc.setTextColor(100, 116, 139);
       doc.setFont("helvetica", "normal");
       doc.setFontSize(8.5);
-      doc.text(noteText, 14, 278);
+      doc.text(noteText, 14, 283.5);
 
       doc.setTextColor(15, 23, 42);
       doc.setFont("helvetica", "bold");
-      doc.setFontSize(10);
-      doc.text("Shivam Verma", 196, 278, { align: "right" });
+      doc.setFontSize(9.5);
+      doc.text("Shivam Verma", stampCenterX, 273, { align: "center" });
       doc.setFont("helvetica", "normal");
-      doc.setFontSize(8);
+      doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
-      doc.text("Founder & Authorized Signatory", 196, 282.5, { align: "right" });
+      doc.text("Authorized Signatory", stampCenterX, 276.5, { align: "center" });
     }
 
     function downloadStudentInvoicePdf(studentId) {
@@ -2109,14 +2484,13 @@
             </tbody>
           </table>
 
-          <div class="relative z-10 text-xs text-slate-600 flex items-center justify-between pt-3 border-t border-slate-200">
+          <div class="relative z-10 text-xs text-slate-600 flex flex-wrap items-end justify-between gap-4 pt-3 border-t border-slate-200">
             <div>
               <div><strong>Remarks:</strong> ${st.feeRemark || "No advance fee & zero late fee policy."}</div>
               <div class="text-[11px] text-slate-400 mt-1">Watermarked Official Digital Receipt • Shiv Classes</div>
             </div>
-            <div class="text-right">
-              <div class="font-bold text-slate-900">Shivam Verma</div>
-              <div class="text-[11px] text-slate-500">Authorized Signatory</div>
+            <div class="ml-auto">
+              ${getStampWithRedSignatureBlockHtml(94)}
             </div>
           </div>
         </div>
@@ -2217,11 +2591,10 @@
               : ""
           }
 
-          <div class="relative z-10 flex items-center justify-between text-xs pt-3 border-t border-slate-200">
+          <div class="relative z-10 flex flex-wrap items-end justify-between gap-4 text-xs pt-3 border-t border-slate-200">
             <span class="text-slate-400">Official Watermarked Report • Shiv Classes, Bareilly</span>
-            <div class="text-right">
-              <strong class="text-slate-900">Shivam Verma</strong>
-              <div class="text-[11px] text-slate-500">Founder & Lead Educator</div>
+            <div class="ml-auto">
+              ${getStampWithRedSignatureBlockHtml(94)}
             </div>
           </div>
         </div>
@@ -3768,6 +4141,50 @@
       } else {
         topicContent = `
           <div class="space-y-6">
+            <!-- Official Stamp & Digital Signature Setup -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Auto-Applied on All Fee Receipts, Report Cards &amp; Attendance PDFs</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Official Coaching Stamp &amp; Digital Signature</h2>
+                  <p class="text-xs text-slate-500">Draw your signature below or upload a photo of your signature on white paper (background auto-cleaned). Both your signature and the Shiv Classes stamp automatically appear on every PDF downloaded by you or students.</p>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-center">
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center text-center space-y-2">
+                  <div class="text-[11px] font-extrabold uppercase text-slate-500">Live Stamp + Red Pen Signature Preview</div>
+                  <div class="bg-white px-5 py-3 rounded-xl border border-slate-200 flex items-center justify-center">
+                    ${getStampWithRedSignatureBlockHtml(94)}
+                  </div>
+                </div>
+
+                <div class="lg:col-span-2 space-y-3">
+                  <div class="text-xs font-bold text-slate-700">Draw Signature with Finger / Mouse:</div>
+                  <canvas id="adminSigCanvas" width="420" height="110" class="w-full max-w-md h-28 bg-white border-2 border-dashed border-indigo-300 rounded-xl cursor-crosshair touch-none"></canvas>
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <button type="button" onclick="saveDrawnSignature()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold">
+                      Save Drawn Signature
+                    </button>
+                    <button type="button" onclick="clearSignatureCanvas()" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">
+                      Clear Pad
+                    </button>
+                    <label class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold cursor-pointer">
+                      Upload Signature Photo
+                      <input type="file" accept="image/*" onchange="handleSignatureFileUpload(event)" class="hidden" />
+                    </label>
+                    ${
+                      state.signatureDataUrl
+                        ? `<button type="button" onclick="removeSavedSignature()" class="px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-bold hover:bg-rose-100">
+                            Reset Sign
+                          </button>`
+                        : ""
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -3978,6 +4395,10 @@
           ${renderFooter()}
         </div>
       `;
+
+      if (state.isAdminAuthenticated && state.adminTopic === "notices") {
+        initSignatureCanvas();
+      }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
