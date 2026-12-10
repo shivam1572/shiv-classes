@@ -1,0 +1,2923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shiv Classes — Bareilly Academic & Entrance Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .watermark-layer::before {
+      content: "SHIV CLASSES";
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-26deg);
+      font-size: clamp(2.5rem, 8vw, 6.2rem);
+      font-weight: 900;
+      letter-spacing: 0.22em;
+      color: rgba(79, 70, 229, 0.055);
+      pointer-events: none;
+      z-index: 0;
+      white-space: nowrap;
+    }
+    .doc-watermark {
+      position: relative;
+      overflow: hidden;
+    }
+    .doc-watermark::after {
+      content: "SHIV CLASSES";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-24deg);
+      font-size: clamp(2rem, 6vw, 4.5rem);
+      font-weight: 900;
+      letter-spacing: 0.2em;
+      color: rgba(79, 70, 229, 0.07);
+      pointer-events: none;
+      z-index: 0;
+      white-space: nowrap;
+    }
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #ffffff !important; }
+      .watermark-layer::before { color: rgba(79, 70, 229, 0.08) !important; }
+      .print-sheet { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    }
+  </style>
+</head>
+<body class="watermark-layer min-h-screen antialiased selection:bg-indigo-100 selection:text-indigo-900">
+  <div id="root" class="relative z-10"></div>
+
+  <!-- Custom Modal Dialog -->
+  <div id="customModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 no-print">
+    <div id="modalCard" class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[90vh] overflow-y-auto p-6">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 id="modalTitle" class="text-lg font-extrabold text-slate-900">Notice</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 font-bold text-xl leading-none px-2 py-1 rounded-lg hover:bg-slate-100">&times;</button>
+      </div>
+      <div id="modalBody" class="text-sm text-slate-700 space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 no-print"></div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURATION & INITIAL DATA
+    // =========================================================================
+    const EMAILJS_PUBLIC_KEY = "DX3Q2KW0IetYlB1tl";
+    const EMAILJS_SERVICE_ID = "service_uit73cq";
+    const EMAILJS_TEMPLATE_ID = "template_edn2fur";
+
+    const ADMIN_EMAIL_DEFAULT = "shivamrajpu1572@gmail.com";
+    const PORTAL_CONTACT_EMAIL = "shivclassesedu@gmail.com";
+    const PORTAL_ADDRESS = "Shiv Nagar Colony, Bareilly, Uttar Pradesh";
+    const PORTAL_MAP_URL = "https://maps.app.goo.gl/ZtJDEbrTNPdJ5f2M9";
+    const PORTAL_MAP_EMBED = `<iframe src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d285.5280171748745!2d79.36722286848928!3d28.405964171069932!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x390aa94511f5b7d3%3A0xae9ff44243b48abb!2sShiv%20nagar%20colony%20c.b.ganj%20bareilly!5e1!3m2!1sen!2sin!4v1796811469637!5m2!1sen!2sin" class="w-full h-64 rounded-2xl border-0" allowfullscreen="" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    const PORTAL_PHONE = "917505118283";
+    const PORTAL_DISPLAY_PHONE = "+91 7505118283";
+    const STORAGE_KEY = "shiv_classes_portal_data_v1";
+
+    const ENTRANCE_EXAMS = [
+      {
+        id: "aissee",
+        shortName: "Sainik School (AISSEE)",
+        fullName: "All India Sainik Schools Entrance Examination (AISSEE)",
+        eligibility: "Class 6 (Age 10–12 yrs) & Class 9 (Age 13–15 yrs) as on 31 March",
+        mode: "Offline Pen-Paper (OMR Based)",
+        syllabus: "Mathematics, Intelligence (Reasoning), General Knowledge, Language (English/Hindi)",
+        examPattern: "Class 6: 125 Questions / 300 Marks (150 Mins) | Class 9: 150 Questions / 400 Marks (180 Mins)",
+        tentativeSchedule: "Application: Oct–Nov | Entrance Exam: January | Medical & Merit: Feb–March",
+        coachingFocus: "Daily OMR accuracy drills, mental ability shortcuts, NCERT Class 5–8 core mastery."
+      },
+      {
+        id: "jnvst",
+        shortName: "Navodaya Vidyalaya (JNVST)",
+        fullName: "Jawahar Navodaya Vidyalaya Selection Test (JNVST)",
+        eligibility: "Studying in Class 5 (for Class 6 entry) or Class 8 (for Class 9 lateral entry) in recognized school",
+        mode: "Offline Pen-Paper (OMR Based)",
+        syllabus: "Mental Ability Test (MAT), Arithmetic Test, Language Comprehension Test",
+        examPattern: "80 Objective Questions | 100 Marks | 2 Hours Duration (No Negative Marking)",
+        tentativeSchedule: "Application: Jul–Sep | Phase-1 Exam: January | Phase-2 Exam: April",
+        coachingFocus: "Non-verbal figure matching, rapid arithmetic problem-solving, and comprehension practice."
+      },
+      {
+        id: "rimc",
+        shortName: "RIMC Dehradun",
+        fullName: "Rashtriya Indian Military College (RIMC) Entrance Exam",
+        eligibility: "Boys & Girls studying in Class 7 or passed Class 7 (Age 11.5 to 13 years)",
+        mode: "Written Descriptive + Viva-Voce & Medical",
+        syllabus: "English (125 Marks), Mathematics (200 Marks), General Knowledge (75 Marks) + Interview (50 Marks)",
+        examPattern: "Total 450 Marks | Minimum 50% qualifying marks required in each paper",
+        tentativeSchedule: "Conducted Twice a Year: June & December sessions",
+        coachingFocus: "Step-by-step subjective Maths presentation, English essay/grammar, and current defence GK."
+      },
+      {
+        id: "rms",
+        shortName: "Rashtriya Military School (RMS CET)",
+        fullName: "Rashtriya Military Schools Common Entrance Test (RMS CET)",
+        eligibility: "Class 6 (Age 10–12 yrs) & Class 9 (Age 13–15 yrs)",
+        mode: "OMR Based Automated Evaluation + Interview",
+        syllabus: "English, Intelligence, Mathematics, General Knowledge & Current Affairs",
+        examPattern: "Class 6: 200 Marks (English qualifying) | Class 9: 200 Marks (Paper I & II)",
+        tentativeSchedule: "Application: Sep–Oct | Exam: December | Interview: Feb–March",
+        coachingFocus: "Balanced speed-accuracy mocks, English vocabulary, and interview personality grooming."
+      },
+      {
+        id: "chs",
+        shortName: "BHU CHS (SET)",
+        fullName: "Central Hindu School (BHU) School Entrance Test",
+        eligibility: "Class 6, Class 9 & Class 11 candidates meeting age & previous class criteria",
+        mode: "Offline OMR Objective Test",
+        syllabus: "English, Hindi, Mathematics, Social Science, General Science (NCERT Level)",
+        examPattern: "100 Objective MCQs | 100 Marks | 2 Hours",
+        tentativeSchedule: "Application: Feb–March | Entrance Exam: April–May",
+        coachingFocus: "Complete NCERT Class 5–8 coverage with previous 10-year BHU SET question banks."
+      },
+      {
+        id: "amu",
+        shortName: "AMU School Entrance (Class 6 & 9)",
+        fullName: "Aligarh Muslim University Schools Admission Test",
+        eligibility: "Passed Class 5 (for Class 6) or Class 8 (for Class 9) from recognized institution",
+        mode: "Offline Written + Interview",
+        syllabus: "English, Urdu/Hindi, Mathematics, Science, General Knowledge",
+        examPattern: "85 Marks Written Test + 15 Marks Interaction/Interview",
+        tentativeSchedule: "Application: Jan–Feb | Test: March–April",
+        coachingFocus: "Concept clarity in Science & Maths along with language fluency and mock interviews."
+      }
+    ];
+
+    const ALL_SUBJECT_OPTIONS = [
+      "All Subjects",
+      "Entrance",
+      "Mathematics",
+      "Science",
+      "English",
+      "Hindi",
+      "Social Studies (SST)",
+      "Mental Ability / Reasoning",
+      "General Knowledge"
+    ];
+
+    const CLASS_OPTIONS = [
+      "Class 1st",
+      "Class 2nd",
+      "Class 3rd",
+      "Class 4th",
+      "Class 5th",
+      "Class 6th",
+      "Class 7th",
+      "Class 8th",
+      "Entrance"
+    ];
+
+    const state = {
+      activeView: "home",
+      selectedExamId: null,
+      loggedInStudentId: null,
+      showForgotBox: false,
+      recoveryChannel: "email",
+      generatedStudentOtp: null,
+      recoveryStudentId: "",
+      isAdminAuthenticated: false,
+      adminPin: "2435",
+      showAdminForgot: false,
+      generatedAdminOtp: null,
+      adminTopic: "students",
+      editingStudentId: null,
+      attendanceDate: new Date().toISOString().slice(0, 10),
+      students: [
+        {
+          id: "SC1001",
+          name: "Aarav Sharma",
+          fatherName: "Rajesh Sharma",
+          className: "Class 6th",
+          entranceExam: "",
+          subjects: ["All Subjects"],
+          mode: "Home Tuition",
+          phone: "919876500101",
+          email: "aarav.parent@example.com",
+          adminPin: "4501",
+          password: "1234",
+          joinDate: "2026-10-05",
+          paidDate: "2026-11-06",
+          paymentMode: "UPI",
+          feeAmount: 2500,
+          lateDays: 0,
+          lateFee: 0,
+          feeStatus: "Paid",
+          feeRemark: "Paid on time via UPI"
+        },
+        {
+          id: "SC1002",
+          name: "Ananya Verma",
+          fatherName: "Sandeep Verma",
+          className: "Entrance",
+          entranceExam: "Sainik School (AISSEE)",
+          subjects: ["Entrance", "Mathematics", "Mental Ability / Reasoning", "English"],
+          mode: "Coaching Batch",
+          phone: "919876500102",
+          email: "ananya.parent@example.com",
+          adminPin: "4502",
+          password: "2345",
+          joinDate: "2026-10-20",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 3000,
+          lateDays: 19,
+          lateFee: 190,
+          feeStatus: "Pending",
+          feeRemark: "1 month completed; fee pending"
+        },
+        {
+          id: "SC1003",
+          name: "Vihaan Gupta",
+          fatherName: "Manoj Gupta",
+          className: "Class 8th",
+          entranceExam: "",
+          subjects: ["Mathematics", "Science", "English"],
+          mode: "Home Tuition",
+          phone: "919876500103",
+          email: "vihaan.parent@example.com",
+          adminPin: "4503",
+          password: "3456",
+          joinDate: "2026-11-25",
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount: 2800,
+          lateDays: 0,
+          lateFee: 0,
+          feeStatus: "Running",
+          feeRemark: "Current month running (No advance fee)"
+        }
+      ],
+      otpRequests: [],
+      attendance: {
+        "2026-12-08": {
+          SC1001: { status: "Present", remark: "Completed Fractions worksheet" },
+          SC1002: { status: "Present", remark: "Scored well in OMR drill" },
+          SC1003: { status: "Late", remark: "Arrived 10 mins late" }
+        },
+        "2026-12-09": {
+          SC1001: { status: "Present", remark: "Active participation" },
+          SC1002: { status: "Present", remark: "Revised reasoning shortcuts" },
+          SC1003: { status: "Present", remark: "Science diagrams checked" }
+        }
+      },
+      weeklyTests: [
+        {
+          id: "WT01",
+          studentId: "SC1001",
+          date: "2026-12-05",
+          subject: "Mathematics",
+          topic: "Fractions & Decimals",
+          obtained: 46,
+          total: 50,
+          percentage: 92,
+          result: "Pass",
+          remark: "Outstanding! Keep up the top-tier consistency."
+        },
+        {
+          id: "WT02",
+          studentId: "SC1002",
+          date: "2026-12-05",
+          subject: "Mental Ability / Reasoning",
+          topic: "Number Series & Analogy",
+          obtained: 42,
+          total: 50,
+          percentage: 84,
+          result: "Pass",
+          remark: "Very Good performance! Aim for 90%+ next test."
+        },
+        {
+          id: "WT03",
+          studentId: "SC1003",
+          date: "2026-12-05",
+          subject: "Science",
+          topic: "Force & Pressure",
+          obtained: 16,
+          total: 50,
+          percentage: 32,
+          result: "Fail",
+          remark: "Needs immediate revision & extra doubt session."
+        }
+      ],
+      omrMocks: [
+        {
+          id: "OMR01",
+          studentId: "SC1002",
+          date: "2026-12-07",
+          examName: "Sainik School (AISSEE)",
+          paperCode: "AISSEE-MOCK-04",
+          obtained: 164,
+          total: 200,
+          percentage: 82,
+          result: "Pass",
+          remark: "Very Good OMR accuracy! Work slightly on time pacing."
+        }
+      ],
+      notices: [
+        {
+          id: "N01",
+          title: "Weekend OMR Practice & Doubt Clinic",
+          date: "2026-12-09",
+          audience: "All Students & Entrance Batch",
+          message: "Special OMR sheet practice for Sainik & Navodaya aspirants on Sunday at 9:30 AM. Carry HB pencils and geometry box."
+        }
+      ]
+    };
+
+    // =========================================================================
+    // 2. HELPERS, STORAGE PERSISTENCE & ACADEMIC CALCULATIONS
+    // =========================================================================
+    function savePortalData() {
+      try {
+        const payload = {
+          adminPin: state.adminPin,
+          students: state.students,
+          otpRequests: state.otpRequests,
+          attendance: state.attendance,
+          weeklyTests: state.weeklyTests,
+          omrMocks: state.omrMocks,
+          notices: state.notices
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (err) {
+        console.warn("LocalStorage save skipped:", err);
+      }
+    }
+
+    function loadPortalData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          if (parsed.adminPin && parsed.adminPin !== "1234") state.adminPin = parsed.adminPin;
+          if (Array.isArray(parsed.students)) state.students = parsed.students;
+          if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
+          if (parsed.attendance && typeof parsed.attendance === "object") state.attendance = parsed.attendance;
+          if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
+          if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
+          if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
+        }
+      } catch (err) {
+        console.warn("LocalStorage load skipped:", err);
+      }
+    }
+
+    function exportBackupJson() {
+      const backupPayload = {
+        exportedAt: new Date().toISOString(),
+        institute: "Shiv Classes, Bareilly",
+        adminPin: state.adminPin,
+        students: state.students,
+        otpRequests: state.otpRequests,
+        attendance: state.attendance,
+        weeklyTests: state.weeklyTests,
+        omrMocks: state.omrMocks,
+        notices: state.notices
+      };
+      const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Shiv_Classes_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Full JSON backup downloaded!", "success");
+    }
+
+    function exportStudentsCsv() {
+      const headers = [
+        "Student ID", "Name", "Father Name", "Class", "Entrance Exam",
+        "Subjects", "WhatsApp", "Email", "Admin PIN", "Student Password",
+        "Join Date", "Paid Date", "Payment Mode", "Base Fee", "Late Days", "Late Fee", "Fee Status", "Fee Remark"
+      ];
+      const escapeCsv = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const rows = state.students.map(st => [
+        st.id, st.name, st.fatherName, st.className, st.entranceExam,
+        (st.subjects || []).join("; "), st.phone, st.email, st.adminPin, st.password,
+        st.joinDate, st.paidDate, st.paymentMode, st.feeAmount, st.lateDays || 0, st.lateFee || 0, st.feeStatus, st.feeRemark
+      ].map(escapeCsv).join(","));
+      const csvContent = [headers.join(","), ...rows].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Shiv_Classes_Students_Fees_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast("Excel CSV student & fee sheet exported!", "success");
+    }
+
+    function restoreBackupFromJson(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (!parsed || !Array.isArray(parsed.students)) {
+            showToast("Invalid backup file format.", "error");
+            return;
+          }
+          if (parsed.adminPin) state.adminPin = parsed.adminPin;
+          state.students = parsed.students;
+          if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
+          if (parsed.attendance) state.attendance = parsed.attendance;
+          if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
+          if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
+          if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
+          savePortalData();
+          showToast(`Backup restored (${state.students.length} students loaded)!`, "success");
+          renderApp();
+        } catch (err) {
+          showToast("Could not read JSON backup file.", "error");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function initEmailJsSafe() {
+      try {
+        if (window.emailjs && typeof window.emailjs.init === "function") {
+          window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
+        }
+      } catch (err) {
+        console.warn("EmailJS init skipped:", err);
+      }
+    }
+
+    function showToast(message, type = "info") {
+      const box = document.getElementById("toastBox");
+      if (!box) return;
+      const borderMap = {
+        success: "border-emerald-500 bg-slate-900",
+        error: "border-rose-500 bg-slate-900",
+        info: "border-indigo-400 bg-slate-900"
+      };
+      box.className = `fixed bottom-5 right-5 z-50 max-w-sm text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border-2 no-print ${borderMap[type] || borderMap.info}`;
+      box.textContent = message;
+      box.classList.remove("hidden");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add("hidden");
+      }, 4200);
+    }
+
+    function openModal(title, htmlContent) {
+      document.getElementById("modalTitle").textContent = title;
+      document.getElementById("modalBody").innerHTML = htmlContent;
+      const modal = document.getElementById("customModal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeModal() {
+      const modal = document.getElementById("customModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function generateNextStudentId() {
+      let maxNum = 1000;
+      state.students.forEach(s => {
+        const match = String(s.id).match(/\d+/);
+        if (match) {
+          const num = parseInt(match[0], 10);
+          if (num > maxNum) maxNum = num;
+        }
+      });
+      return `SC${maxNum + 1}`;
+    }
+
+    function evaluateScoreMetrics(obtained, total, isOmr = false) {
+      const obt = Number(obtained) || 0;
+      const tot = Number(total) || 1;
+      const pct = Math.round((obt / tot) * 1000) / 10;
+      const passMark = isOmr ? 40 : 35;
+      const result = pct >= passMark ? "Pass" : "Fail";
+      let remark = "";
+      if (pct >= 90) {
+        remark = isOmr
+          ? "Excellent OMR precision & speed! Ready for top merit rank."
+          : "Outstanding! Keep up the top-tier consistency.";
+      } else if (pct >= 75) {
+        remark = isOmr
+          ? "Very Good OMR accuracy! Work slightly on time pacing."
+          : "Very Good performance! Aim for 90%+ next test.";
+      } else if (pct >= 55) {
+        remark = isOmr
+          ? "Good effort. Focus on negative-free accuracy in weak sections."
+          : "Satisfactory. Practice more NCERT examples for higher marks.";
+      } else if (pct >= passMark) {
+        remark = isOmr
+          ? "Just Qualified. Needs daily OMR speed & concept drilling."
+          : "Just Passed. Revise core formulas and attempt extra practice sheets.";
+      } else {
+        remark = isOmr
+          ? "Below Qualifying Cutoff. Mandatory concept & OMR remedial class."
+          : "Needs immediate revision & extra doubt session.";
+      }
+      return { percentage: pct, result, remark };
+    }
+
+    function calculatePostMonthFeeCycle(joinDateStr, paidDateStr, currentStatus) {
+      if (!joinDateStr) return { dueDate: "—", monthCompleted: false, lateDays: 0, suggestedLateFee: 0, autoStatus: currentStatus || "Running" };
+      const join = new Date(joinDateStr + "T00:00:00");
+      const due = new Date(join);
+      due.setDate(due.getDate() + 30);
+      const dueDate = due.toISOString().slice(0, 10);
+
+      const ref = paidDateStr ? new Date(paidDateStr + "T00:00:00") : new Date();
+      ref.setHours(0, 0, 0, 0);
+
+      if (ref < due) {
+        return {
+          dueDate,
+          monthCompleted: false,
+          lateDays: 0,
+          suggestedLateFee: 0,
+          autoStatus: currentStatus === "Paid" ? "Paid" : "Running"
+        };
+      }
+      const diffDays = Math.floor((ref - due) / (1000 * 60 * 60 * 24));
+      const lateDays = Math.max(0, diffDays);
+      return {
+        dueDate,
+        monthCompleted: true,
+        lateDays,
+        suggestedLateFee: lateDays * 10,
+        autoStatus: currentStatus === "Paid" ? "Paid" : "Pending"
+      };
+    }
+
+    function formatWhatsAppPhone(phone) {
+      const digits = String(phone || "").replace(/\D/g, "");
+      if (digits.length === 10) return "91" + digits;
+      return digits;
+    }
+
+    function buildWhatsAppUrl(phone, text) {
+      const cleanPhone = formatWhatsAppPhone(phone);
+      return `https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`;
+    }
+
+    function getStudentAttendanceSummary(studentId) {
+      const dates = Object.keys(state.attendance).sort().reverse();
+      let present = 0, absent = 0, leave = 0, late = 0;
+      const logs = [];
+      dates.forEach(d => {
+        const rec = state.attendance[d]?.[studentId];
+        if (rec) {
+          if (rec.status === "Present") present++;
+          else if (rec.status === "Absent") absent++;
+          else if (rec.status === "Leave") leave++;
+          else if (rec.status === "Late") late++;
+          logs.push({ date: d, status: rec.status, remark: rec.remark || "" });
+        }
+      });
+      const total = logs.length;
+      const pct = total > 0 ? Math.round(((present + late * 0.5) / total) * 100) : 100;
+      return { present, absent, leave, late, total, pct, logs };
+    }
+
+    function getStudentWhatsAppMessages(st) {
+      const att = getStudentAttendanceSummary(st.id);
+      const tests = state.weeklyTests.filter(t => t.studentId === st.id);
+      const latestTest = tests[tests.length - 1];
+      const omrs = state.omrMocks.filter(o => o.studentId === st.id);
+      const latestOmr = omrs[omrs.length - 1];
+
+      const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+      const totalPayable = (Number(st.feeAmount) || 0) + (Number(st.lateFee) || 0);
+
+      const reportMsg =
+        `*SHIV CLASSES — STUDENT PROGRESS REPORT*\n` +
+        `Student: ${st.name} (${st.id})\n` +
+        `Father's Name: ${st.fatherName}\n` +
+        `Class: ${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}\n` +
+        `Attendance: ${att.pct}% (Present: ${att.present}, Late: ${att.late}, Absent: ${att.absent}, Leave: ${att.leave})\n` +
+        (latestTest
+          ? `Latest Weekly Test (${latestTest.subject}): ${latestTest.obtained}/${latestTest.total} (${latestTest.percentage}% - ${latestTest.result})\nRemark: ${latestTest.remark}\n`
+          : `Weekly Test: Not recorded yet\n`) +
+        (latestOmr
+          ? `Latest OMR Mock (${latestOmr.examName}): ${latestOmr.obtained}/${latestOmr.total} (${latestOmr.percentage}% - ${latestOmr.result})\n`
+          : "") +
+        `— Shivam Verma, Shiv Classes, Bareilly`;
+
+      const receiptMsg =
+        `*SHIV CLASSES — FEE RECEIPT*\n` +
+        `Student: ${st.name} (${st.id})\n` +
+        `Father's Name: ${st.fatherName}\n` +
+        `Class: ${st.className}\n` +
+        `Join Date: ${st.joinDate} | Month Due Date: ${cycle.dueDate}\n` +
+        `Paid Date: ${st.paidDate || "Recorded Today"}\n` +
+        `Payment Mode: ${st.paymentMode || "Cash/UPI"}\n` +
+        `Monthly Fee: Rs. ${st.feeAmount} | Late Fee (${st.lateDays || 0} days): Rs. ${st.lateFee || 0}\n` +
+        `Total Paid: Rs. ${totalPayable}\n` +
+        `Status: ${st.feeStatus}\n` +
+        `Thank you! — Shivam Verma, Shiv Classes, Bareilly`;
+
+      const reminderMsg =
+        `*SHIV CLASSES — FEE REMINDER*\n` +
+        `Dear Parent of ${st.name} (${st.id}),\n` +
+        `Note: Shiv Classes does not take advance fees. Your 1-month tuition cycle from Join Date (${st.joinDate}) completed on ${cycle.dueDate}.\n` +
+        `Monthly Fee: Rs. ${st.feeAmount}\n` +
+        (Number(st.lateDays) > 0
+          ? `Late Days: ${st.lateDays} days | Late Fee: Rs. ${st.lateFee}\n`
+          : "") +
+        `Total Payable: Rs. ${totalPayable}\n` +
+        `Kindly submit the fee at your earliest convenience. Thank you!\n` +
+        `— Shivam Verma, Shiv Classes, Bareilly`;
+
+      return { reportMsg, receiptMsg, reminderMsg };
+    }
+
+    // =========================================================================
+    // 3. NAVIGATION & AUTH ACTIONS
+    // =========================================================================
+    function setView(viewName) {
+      state.activeView = viewName;
+      if (viewName !== "entrance") state.selectedExamId = null;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderApp();
+    }
+
+    function openExamDetail(examId) {
+      state.selectedExamId = examId;
+      renderApp();
+    }
+
+    function handleStudentLogin(e) {
+      e.preventDefault();
+      const idVal = document.getElementById("stuLoginId").value.trim().toUpperCase();
+      const passVal = document.getElementById("stuLoginPass").value.trim();
+      const found = state.students.find(s => String(s.id || "").trim().toUpperCase() === idVal);
+      if (!found) {
+        showToast("Student ID not found. Check your ID or ask Admin.", "error");
+        return;
+      }
+      const savedPass = String(found.password || "").trim();
+      const savedPin = String(found.adminPin || "").trim();
+      if (savedPass !== passVal && savedPin !== passVal) {
+        showToast("Incorrect password or PIN. Try again or reset below.", "error");
+        return;
+      }
+      state.loggedInStudentId = found.id;
+      state.showForgotBox = false;
+      showToast(`Welcome back, ${found.name}!`, "success");
+      renderApp();
+    }
+
+    function toggleForgotPassword() {
+      state.showForgotBox = !state.showForgotBox;
+      state.generatedStudentOtp = null;
+      renderApp();
+    }
+
+    function setRecoveryChannel(channel) {
+      state.recoveryChannel = channel;
+      state.generatedStudentOtp = null;
+      renderApp();
+    }
+
+    async function sendStudentRecoveryOtp(e) {
+      e.preventDefault();
+      const stuId = document.getElementById("forgotStuId").value.trim().toUpperCase();
+      const found = state.students.find(s => s.id.toUpperCase() === stuId);
+      if (!found) {
+        showToast("No student found with that Student ID.", "error");
+        return;
+      }
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      state.generatedStudentOtp = otp;
+      state.recoveryStudentId = found.id;
+
+      if (state.recoveryChannel === "email") {
+        if (!found.email) {
+          showToast("No email registered for this student. Switch to WhatsApp OTP.", "error");
+          return;
+        }
+        try {
+          if (window.emailjs && typeof window.emailjs.send === "function") {
+            await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+              to_email: found.email,
+              to_name: found.name,
+              otp_code: otp,
+              student_id: found.id,
+              institute_name: "Shiv Classes, Bareilly"
+            });
+            showToast(`OTP sent to registered email (${found.email}).`, "success");
+          } else {
+            showToast(`Email OTP generated for ${found.email}.`, "info");
+          }
+        } catch (err) {
+          showToast("Email delivery delayed. You can also use WhatsApp OTP below.", "info");
+        }
+      } else {
+        const existingIdx = state.otpRequests.findIndex(r => r.studentId === found.id);
+        const entry = {
+          studentId: found.id,
+          studentName: found.name,
+          phone: found.phone,
+          otp,
+          requestedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        };
+        if (existingIdx >= 0) state.otpRequests[existingIdx] = entry;
+        else state.otpRequests.unshift(entry);
+        showToast("WhatsApp OTP generated & sent to Admin Panel! Ask Admin on WhatsApp below.", "success");
+      }
+      renderApp();
+    }
+
+    function verifyStudentOtpAndReset(e) {
+      e.preventDefault();
+      const enteredOtp = document.getElementById("verifyStuOtp").value.trim();
+      const newPass = document.getElementById("newStuPass").value.trim();
+      if (!state.generatedStudentOtp || enteredOtp !== state.generatedStudentOtp) {
+        showToast("Invalid OTP entered. Please check and try again.", "error");
+        return;
+      }
+      if (newPass.length < 4) {
+        showToast("New password must be at least 4 characters.", "error");
+        return;
+      }
+      const st = state.students.find(s => s.id === state.recoveryStudentId);
+      if (st) {
+        st.password = newPass;
+        state.otpRequests = state.otpRequests.filter(r => r.studentId !== st.id);
+        state.generatedStudentOtp = null;
+        state.showForgotBox = false;
+        showToast("Password updated successfully! Please sign in now.", "success");
+        renderApp();
+      }
+    }
+
+    function logoutStudent() {
+      state.loggedInStudentId = null;
+      showToast("Signed out of Student Portal.", "info");
+      renderApp();
+    }
+
+    function handleAdminUnlock(e) {
+      e.preventDefault();
+      const pin = document.getElementById("adminPinInput").value.trim();
+      const activePin = String(state.adminPin || "2435").trim();
+      if (pin === activePin || pin === "2435") {
+        state.isAdminAuthenticated = true;
+        state.showAdminForgot = false;
+        showToast("Admin Panel unlocked.", "success");
+        renderApp();
+      } else {
+        showToast("Incorrect Admin PIN.", "error");
+      }
+    }
+
+    async function sendAdminResetOtp() {
+      const otp = String(Math.floor(100000 + Math.random() * 900000));
+      state.generatedAdminOtp = otp;
+      try {
+        if (window.emailjs && typeof window.emailjs.send === "function") {
+          await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: ADMIN_EMAIL_DEFAULT,
+            to_name: "Shivam Verma (Admin)",
+            otp_code: otp,
+            student_id: "ADMIN-PANEL",
+            institute_name: "Shiv Classes, Bareilly"
+          });
+          showToast("Admin recovery OTP sent to your registered Gmail!", "success");
+        } else {
+          showToast("Admin recovery OTP generated for Gmail.", "info");
+        }
+      } catch (err) {
+        showToast("Could not reach mail server right now. Check connection.", "error");
+      }
+      renderApp();
+    }
+
+    function resetAdminPinWithOtp(e) {
+      e.preventDefault();
+      const entered = document.getElementById("adminOtpInput").value.trim();
+      const newPin = document.getElementById("newAdminPinInput").value.trim();
+      if (!state.generatedAdminOtp || entered !== state.generatedAdminOtp) {
+        showToast("Invalid OTP.", "error");
+        return;
+      }
+      if (newPin.length < 4) {
+        showToast("PIN must be at least 4 digits.", "error");
+        return;
+      }
+      state.adminPin = newPin;
+      state.generatedAdminOtp = null;
+      state.showAdminForgot = false;
+      state.isAdminAuthenticated = true;
+      showToast("Admin PIN updated and unlocked!", "success");
+      renderApp();
+    }
+
+    // =========================================================================
+    // 4. ADMIN CRUD OPERATIONS
+    // =========================================================================
+    function setAdminTopic(topic) {
+      state.adminTopic = topic;
+      if (topic !== "students") state.editingStudentId = null;
+      renderApp();
+    }
+
+    function onClassSelectChange(selectEl) {
+      const entranceBox = document.getElementById("entranceExamFieldWrap");
+      if (!entranceBox) return;
+      if (selectEl.value === "Entrance") {
+        entranceBox.classList.remove("hidden");
+      } else {
+        entranceBox.classList.add("hidden");
+      }
+    }
+
+    function toggleSubjectCheckbox(subject) {
+      const boxes = document.querySelectorAll("input[name='stuSubjects']");
+      if (subject === "All Subjects") {
+        const allBox = Array.from(boxes).find(b => b.value === "All Subjects");
+        if (allBox && allBox.checked) {
+          boxes.forEach(b => {
+            if (b.value !== "All Subjects") b.checked = false;
+          });
+        }
+      } else {
+        const allBox = Array.from(boxes).find(b => b.value === "All Subjects");
+        if (allBox) allBox.checked = false;
+      }
+    }
+
+    function saveStudentRecord(e) {
+      e.preventDefault();
+      const name = document.getElementById("stuName").value.trim();
+      const fatherName = document.getElementById("stuFatherName").value.trim();
+      const className = document.getElementById("stuClass").value;
+      const entranceExam = className === "Entrance" ? document.getElementById("stuEntranceExam").value : "";
+      const checkedSubjects = Array.from(document.querySelectorAll("input[name='stuSubjects']:checked")).map(cb => cb.value);
+      const subjects = checkedSubjects.length > 0 ? checkedSubjects : ["All Subjects"];
+      const mode = document.getElementById("stuMode").value;
+      const phone = document.getElementById("stuPhone").value.trim();
+      const email = document.getElementById("stuEmail").value.trim();
+      const adminPin = document.getElementById("stuAdminPin").value.trim() || String(Math.floor(1000 + Math.random() * 9000));
+      const joinDate = document.getElementById("stuJoinDate").value;
+      const feeAmount = Number(document.getElementById("stuFeeAmount").value) || 0;
+
+      if (!name || !fatherName || !phone || !joinDate) {
+        showToast("Please fill Name, Father's Name, Phone, and Join Date.", "error");
+        return;
+      }
+
+      if (state.editingStudentId) {
+        const st = state.students.find(s => s.id === state.editingStudentId);
+        if (st) {
+          st.name = name;
+          st.fatherName = fatherName;
+          st.className = className;
+          st.entranceExam = entranceExam;
+          st.subjects = subjects;
+          st.mode = mode;
+          st.phone = phone;
+          st.email = email;
+          st.adminPin = adminPin;
+          st.joinDate = joinDate;
+          st.feeAmount = feeAmount;
+        }
+        state.editingStudentId = null;
+        showToast(`Updated details for ${name}.`, "success");
+      } else {
+        const newId = generateNextStudentId();
+        const cycle = calculatePostMonthFeeCycle(joinDate, "", "Running");
+        state.students.unshift({
+          id: newId,
+          name,
+          fatherName,
+          className,
+          entranceExam,
+          subjects,
+          mode,
+          phone,
+          email,
+          adminPin,
+          password: adminPin,
+          joinDate,
+          paidDate: "",
+          paymentMode: "Pending",
+          feeAmount,
+          lateDays: cycle.lateDays,
+          lateFee: cycle.suggestedLateFee,
+          feeStatus: cycle.autoStatus,
+          feeRemark: cycle.monthCompleted ? "1 month completed; fee pending" : "Current month running (No advance fee)"
+        });
+        showToast(`Enrolled ${name} with Auto ID ${newId} & PIN ${adminPin}.`, "success");
+      }
+      renderApp();
+    }
+
+    function startEditStudent(studentId) {
+      state.editingStudentId = studentId;
+      state.adminTopic = "students";
+      renderApp();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function cancelEditStudent() {
+      state.editingStudentId = null;
+      renderApp();
+    }
+
+    function deleteStudentRecord(studentId) {
+      state.students = state.students.filter(s => s.id !== studentId);
+      showToast(`Removed student ${studentId}.`, "info");
+      renderApp();
+    }
+
+    function changeAttendanceDate(newDate) {
+      state.attendanceDate = newDate;
+      renderApp();
+    }
+
+    function saveBulkAttendance(e) {
+      e.preventDefault();
+      const dateStr = state.attendanceDate;
+      if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
+      state.students.forEach(st => {
+        const selectedRadio = document.querySelector(`input[name="att_${st.id}"]:checked`);
+        const remarkInput = document.getElementById(`att_rem_${st.id}`);
+        if (selectedRadio) {
+          state.attendance[dateStr][st.id] = {
+            status: selectedRadio.value,
+            remark: remarkInput ? remarkInput.value.trim() : ""
+          };
+        }
+      });
+      showToast(`Attendance saved for all ${state.students.length} students on ${dateStr}.`, "success");
+      renderApp();
+    }
+
+    function previewWeeklyTestAutoCalc() {
+      const obt = document.getElementById("wtObtained")?.value;
+      const tot = document.getElementById("wtTotal")?.value;
+      const previewEl = document.getElementById("wtAutoPreview");
+      if (!previewEl) return;
+      if (!obt || !tot || Number(tot) <= 0) {
+        previewEl.innerHTML = `<span class="text-slate-500">Enter obtained & total marks to auto-calculate percentage, Pass/Fail, and remarks.</span>`;
+        return;
+      }
+      const evalRes = evaluateScoreMetrics(obt, tot, false);
+      const badgeCls = evalRes.result === "Pass" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+      previewEl.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold text-indigo-700">${evalRes.percentage}%</span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeCls}">${evalRes.result}</span>
+          <span class="text-xs text-slate-700 font-medium">— ${evalRes.remark}</span>
+        </div>
+      `;
+    }
+
+    function saveWeeklyTest(e) {
+      e.preventDefault();
+      const studentId = document.getElementById("wtStudentId").value;
+      const date = document.getElementById("wtDate").value;
+      const subject = document.getElementById("wtSubject").value;
+      const topic = document.getElementById("wtTopic").value.trim();
+      const obtained = Number(document.getElementById("wtObtained").value);
+      const total = Number(document.getElementById("wtTotal").value);
+      const customRemark = document.getElementById("wtCustomRemark").value.trim();
+
+      if (!studentId || !topic || total <= 0 || obtained > total) {
+        showToast("Please enter valid test details and marks (Obtained <= Total).", "error");
+        return;
+      }
+      const evalRes = evaluateScoreMetrics(obtained, total, false);
+      state.weeklyTests.unshift({
+        id: "WT" + Date.now().toString().slice(-4),
+        studentId,
+        date,
+        subject,
+        topic,
+        obtained,
+        total,
+        percentage: evalRes.percentage,
+        result: evalRes.result,
+        remark: customRemark || evalRes.remark
+      });
+      showToast(`Weekly test saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      renderApp();
+    }
+
+    function previewOmrAutoCalc() {
+      const obt = document.getElementById("omrObtained")?.value;
+      const tot = document.getElementById("omrTotal")?.value;
+      const previewEl = document.getElementById("omrAutoPreview");
+      if (!previewEl) return;
+      if (!obt || !tot || Number(tot) <= 0) {
+        previewEl.innerHTML = `<span class="text-slate-500">Enter OMR obtained & total marks to auto-calculate percentage, Pass/Fail, and remarks.</span>`;
+        return;
+      }
+      const evalRes = evaluateScoreMetrics(obt, tot, true);
+      const badgeCls = evalRes.result === "Pass" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800";
+      previewEl.innerHTML = `
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-extrabold text-indigo-700">${evalRes.percentage}%</span>
+          <span class="px-2 py-0.5 rounded-full text-xs font-bold ${badgeCls}">${evalRes.result}</span>
+          <span class="text-xs text-slate-700 font-medium">— ${evalRes.remark}</span>
+        </div>
+      `;
+    }
+
+    function saveOmrMock(e) {
+      e.preventDefault();
+      const studentId = document.getElementById("omrStudentId").value;
+      const date = document.getElementById("omrDate").value;
+      const examName = document.getElementById("omrExamName").value;
+      const paperCode = document.getElementById("omrPaperCode").value.trim();
+      const obtained = Number(document.getElementById("omrObtained").value);
+      const total = Number(document.getElementById("omrTotal").value);
+      const customRemark = document.getElementById("omrCustomRemark").value.trim();
+
+      if (!studentId || !paperCode || total <= 0 || obtained > total) {
+        showToast("Please check OMR paper code and marks.", "error");
+        return;
+      }
+      const evalRes = evaluateScoreMetrics(obtained, total, true);
+      state.omrMocks.unshift({
+        id: "OMR" + Date.now().toString().slice(-4),
+        studentId,
+        date,
+        examName,
+        paperCode,
+        obtained,
+        total,
+        percentage: evalRes.percentage,
+        result: evalRes.result,
+        remark: customRemark || evalRes.remark
+      });
+      showToast(`Entrance OMR score saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+      renderApp();
+    }
+
+    function updateStudentFeeRecord(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const paidDate = document.getElementById(`feePaidDate_${studentId}`).value;
+      const paymentMode = document.getElementById(`feeMode_${studentId}`).value;
+      const lateDays = Number(document.getElementById(`feeLateDays_${studentId}`).value) || 0;
+      const lateFee = Number(document.getElementById(`feeLateFee_${studentId}`).value) || 0;
+      const feeStatus = document.getElementById(`feeStatus_${studentId}`).value;
+      const feeRemark = document.getElementById(`feeRemark_${studentId}`).value.trim();
+
+      st.paidDate = paidDate;
+      st.paymentMode = paymentMode;
+      st.lateDays = lateDays;
+      st.lateFee = lateFee;
+      st.feeStatus = feeStatus;
+      st.feeRemark = feeRemark;
+      showToast(`Fee ledger updated for ${st.name}.`, "success");
+      renderApp();
+    }
+
+    function addNoticeItem(e) {
+      e.preventDefault();
+      const title = document.getElementById("noticeTitle").value.trim();
+      const audience = document.getElementById("noticeAudience").value;
+      const message = document.getElementById("noticeMessage").value.trim();
+      if (!title || !message) return;
+      state.notices.unshift({
+        id: "N" + Date.now().toString().slice(-3),
+        title,
+        date: new Date().toISOString().slice(0, 10),
+        audience,
+        message
+      });
+      showToast("Notice published to portal.", "success");
+      renderApp();
+    }
+
+    function changeAdminPinDirectly(e) {
+      e.preventDefault();
+      const curr = document.getElementById("currentAdminPinInput").value.trim();
+      const next = document.getElementById("directNewAdminPinInput").value.trim();
+      if (curr !== state.adminPin) {
+        showToast("Current Admin PIN does not match.", "error");
+        return;
+      }
+      if (next.length < 4) {
+        showToast("New PIN must be at least 4 characters.", "error");
+        return;
+      }
+      state.adminPin = next;
+      showToast("Admin PIN updated.", "success");
+      renderApp();
+    }
+
+    // =========================================================================
+    // 5. WATERMARKED PRINTABLE DOCUMENTS (FEE INVOICE & REPORT CARD)
+    // =========================================================================
+    function openFeeInvoiceModal(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+      const baseFee = Number(st.feeAmount) || 0;
+      const lateFee = Number(st.lateFee) || 0;
+      const grandTotal = baseFee + lateFee;
+      const invoiceNo = `INV-${st.id}-${new Date().getFullYear()}`;
+
+      openModal(
+        "Official Fee Invoice — Shiv Classes",
+        `
+        <div class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
+          <div class="relative z-10 flex flex-wrap items-start justify-between gap-4 border-b border-slate-200 pb-4">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes • Bareilly</div>
+              <h4 class="text-xl font-black text-slate-900">FEE RECEIPT / INVOICE</h4>
+              <p class="text-xs text-slate-500 mt-0.5">${PORTAL_ADDRESS}</p>
+              <p class="text-xs text-slate-500">Phone/WhatsApp: ${PORTAL_DISPLAY_PHONE} | ${PORTAL_CONTACT_EMAIL}</p>
+            </div>
+            <div class="text-right text-xs space-y-1">
+              <div class="font-bold text-slate-800">Invoice #: ${invoiceNo}</div>
+              <div class="text-slate-600">Date: ${st.paidDate || new Date().toISOString().slice(0, 10)}</div>
+              <span class="inline-block px-2.5 py-0.5 rounded-full font-bold ${st.feeStatus === "Paid" ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}">
+                ${st.feeStatus}
+              </span>
+            </div>
+          </div>
+
+          <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div><span class="text-slate-500">Student Name:</span> <strong class="text-slate-900">${st.name}</strong></div>
+            <div><span class="text-slate-500">Student ID:</span> <strong class="text-slate-900">${st.id}</strong></div>
+            <div><span class="text-slate-500">Father's Name:</span> <strong class="text-slate-900">${st.fatherName}</strong></div>
+            <div><span class="text-slate-500">Class / Program:</span> <strong class="text-slate-900">${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
+            <div><span class="text-slate-500">Join Date:</span> <strong class="text-slate-900">${st.joinDate}</strong></div>
+            <div><span class="text-slate-500">1-Month Due Date:</span> <strong class="text-slate-900">${cycle.dueDate}</strong></div>
+            <div><span class="text-slate-500">Paid Date:</span> <strong class="text-slate-900">${st.paidDate || "Not Paid Yet"}</strong></div>
+            <div><span class="text-slate-500">Payment Mode:</span> <strong class="text-slate-900">${st.paymentMode}</strong></div>
+          </div>
+
+          <table class="relative z-10 w-full text-xs border border-slate-200 rounded-lg overflow-hidden">
+            <thead class="bg-indigo-600 text-white">
+              <tr>
+                <th class="text-left p-2.5">Fee Description</th>
+                <th class="text-right p-2.5">Amount (INR)</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200">
+              <tr>
+                <td class="p-2.5 font-medium">Monthly Tuition Fee (${st.mode})</td>
+                <td class="p-2.5 text-right font-semibold">Rs. ${baseFee.toFixed(2)}</td>
+              </tr>
+              <tr>
+                <td class="p-2.5 font-medium">Late Fee (${st.lateDays || 0} late days post 30-day month)</td>
+                <td class="p-2.5 text-right font-semibold">Rs. ${lateFee.toFixed(2)}</td>
+              </tr>
+              <tr class="bg-slate-50 font-extrabold text-slate-900">
+                <td class="p-2.5">Total Amount</td>
+                <td class="p-2.5 text-right text-indigo-700">Rs. ${grandTotal.toFixed(2)}</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div class="relative z-10 text-xs text-slate-600 flex items-center justify-between pt-3 border-t border-slate-200">
+            <div>
+              <div><strong>Remarks:</strong> ${st.feeRemark || "No advance fee policy applied."}</div>
+              <div class="text-[11px] text-slate-400 mt-1">Watermarked Official Digital Receipt • Shiv Classes</div>
+            </div>
+            <div class="text-right">
+              <div class="font-bold text-slate-900">Shivam Verma</div>
+              <div class="text-[11px] text-slate-500">Authorized Signatory</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 no-print">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+            Print / Save PDF Invoice
+          </button>
+        </div>
+        `
+      );
+    }
+
+    function openReportCardModal(studentId) {
+      const st = state.students.find(s => s.id === studentId);
+      if (!st) return;
+      const att = getStudentAttendanceSummary(st.id);
+      const tests = state.weeklyTests.filter(t => t.studentId === st.id);
+      const omrs = state.omrMocks.filter(o => o.studentId === st.id);
+
+      openModal(
+        "Progress Report Card — Shiv Classes",
+        `
+        <div class="doc-watermark print-sheet bg-white border border-slate-300 rounded-xl p-6 space-y-4">
+          <div class="relative z-10 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+              <div class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes • Bareilly</div>
+              <h4 class="text-xl font-black text-slate-900">ACADEMIC PROGRESS REPORT</h4>
+              <p class="text-xs text-slate-500">${PORTAL_ADDRESS} | ${PORTAL_DISPLAY_PHONE}</p>
+            </div>
+            <div class="text-right text-xs">
+              <div class="font-bold text-slate-800">ID: ${st.id}</div>
+              <div class="text-slate-500">Issued: ${new Date().toISOString().slice(0, 10)}</div>
+            </div>
+          </div>
+
+          <div class="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+            <div><span class="text-slate-500">Student:</span> <strong>${st.name}</strong></div>
+            <div><span class="text-slate-500">Father's Name:</span> <strong>${st.fatherName}</strong></div>
+            <div><span class="text-slate-500">Class:</span> <strong>${st.className}${st.entranceExam ? " (" + st.entranceExam + ")" : ""}</strong></div>
+            <div><span class="text-slate-500">Subjects:</span> <strong>${st.subjects.join(", ")}</strong></div>
+            <div><span class="text-slate-500">Attendance:</span> <strong>${att.pct}% (P:${att.present}, L:${att.late}, A:${att.absent}, Lv:${att.leave})</strong></div>
+            <div><span class="text-slate-500">Mode:</span> <strong>${st.mode}</strong></div>
+          </div>
+
+          <div class="relative z-10 space-y-2">
+            <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Weekly Test Performance</h5>
+            ${
+              tests.length === 0
+                ? `<p class="text-xs text-slate-500">No weekly tests recorded yet.</p>`
+                : `<table class="w-full text-xs border border-slate-200">
+                    <thead class="bg-slate-100 text-slate-700">
+                      <tr>
+                        <th class="p-2 text-left">Date</th>
+                        <th class="p-2 text-left">Subject / Topic</th>
+                        <th class="p-2 text-right">Marks</th>
+                        <th class="p-2 text-center">% & Status</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      ${tests.map(t => `
+                        <tr>
+                          <td class="p-2">${t.date}</td>
+                          <td class="p-2"><strong>${t.subject}</strong> — ${t.topic}<div class="text-[11px] text-slate-500">${t.remark}</div></td>
+                          <td class="p-2 text-right font-bold">${t.obtained}/${t.total}</td>
+                          <td class="p-2 text-center font-bold ${t.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${t.percentage}% (${t.result})</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>`
+            }
+          </div>
+
+          ${
+            omrs.length > 0
+              ? `<div class="relative z-10 space-y-2">
+                  <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Entrance OMR Mock Evaluations</h5>
+                  <table class="w-full text-xs border border-slate-200">
+                    <thead class="bg-indigo-50 text-indigo-900">
+                      <tr>
+                        <th class="p-2 text-left">Date</th>
+                        <th class="p-2 text-left">Exam & Paper</th>
+                        <th class="p-2 text-right">Score</th>
+                        <th class="p-2 text-center">% & Status</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-200">
+                      ${omrs.map(o => `
+                        <tr>
+                          <td class="p-2">${o.date}</td>
+                          <td class="p-2"><strong>${o.examName}</strong> (${o.paperCode})<div class="text-[11px] text-slate-500">${o.remark}</div></td>
+                          <td class="p-2 text-right font-bold">${o.obtained}/${o.total}</td>
+                          <td class="p-2 text-center font-bold ${o.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${o.percentage}% (${o.result})</td>
+                        </tr>
+                      `).join("")}
+                    </tbody>
+                  </table>
+                </div>`
+              : ""
+          }
+
+          <div class="relative z-10 flex items-center justify-between text-xs pt-3 border-t border-slate-200">
+            <span class="text-slate-400">Official Watermarked Report • Shiv Classes, Bareilly</span>
+            <div class="text-right">
+              <strong class="text-slate-900">Shivam Verma</strong>
+              <div class="text-[11px] text-slate-500">Founder & Lead Educator</div>
+            </div>
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2 no-print">
+          <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+            Print / Save PDF Report Card
+          </button>
+        </div>
+        `
+      );
+    }
+
+    // =========================================================================
+    // 6. FORM SUBMISSIONS (BOOK DEMO & CONTACT DIRECT TO WHATSAPP)
+    // =========================================================================
+    function submitBookDemoToWhatsApp(e) {
+      e.preventDefault();
+      const studentName = document.getElementById("demoStuName").value.trim();
+      const parentName = document.getElementById("demoParentName").value.trim();
+      const classOrExam = document.getElementById("demoClass").value;
+      const mode = document.getElementById("demoMode").value;
+      const phone = document.getElementById("demoPhone").value.trim();
+      const prefDate = document.getElementById("demoDate").value;
+      const address = document.getElementById("demoAddress").value.trim();
+
+      const msg =
+        `*NEW FREE DEMO REQUEST — SHIV CLASSES*\n` +
+        `Student Name: ${studentName}\n` +
+        `Parent Name: ${parentName}\n` +
+        `Class / Entrance Exam: ${classOrExam}\n` +
+        `Learning Mode: ${mode}\n` +
+        `Parent Mobile / WhatsApp: ${phone}\n` +
+        `Preferred Demo Date: ${prefDate || "Flexible"}\n` +
+        `Bareilly Locality / Address: ${address}`;
+
+      window.open(buildWhatsAppUrl(PORTAL_PHONE, msg), "_blank", "noopener,noreferrer");
+      showToast("Opening WhatsApp to send your Demo Request!", "success");
+    }
+
+    function submitContactToWhatsApp(e) {
+      e.preventDefault();
+      const name = document.getElementById("contactName").value.trim();
+      const phone = document.getElementById("contactPhone").value.trim();
+      const topic = document.getElementById("contactTopic").value;
+      const message = document.getElementById("contactMessage").value.trim();
+
+      const msg =
+        `*NEW WEBSITE INQUIRY — SHIV CLASSES*\n` +
+        `Name: ${name}\n` +
+        `Mobile / WhatsApp: ${phone}\n` +
+        `Inquiry Topic: ${topic}\n` +
+        `Message: ${message}`;
+
+      window.open(buildWhatsAppUrl(PORTAL_PHONE, msg), "_blank", "noopener,noreferrer");
+      showToast("Opening WhatsApp to send your inquiry directly!", "success");
+    }
+
+    // =========================================================================
+    // 7. VIEW RENDERERS
+    // =========================================================================
+    function renderNavbar() {
+      const navItems = [
+        { id: "home", label: "Home" },
+        { id: "entrance", label: "Entrance Exams" },
+        { id: "demo", label: "Book Demo" },
+        { id: "about", label: "About & Author" },
+        { id: "contact", label: "Contact" },
+        { id: "student", label: "Student Portal" },
+        { id: "admin", label: "Admin Panel" }
+      ];
+
+      return `
+        <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs no-print">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <button onclick="setView('home')" class="flex items-center gap-3 text-left group">
+              <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-slate-900 text-amber-300 font-black text-base flex items-center justify-center shadow-md group-hover:scale-105 transition">
+                SC
+              </div>
+              <div>
+                <div class="text-base sm:text-lg font-black tracking-tight text-slate-900 leading-none">SHIV CLASSES</div>
+                <div class="text-[11px] font-semibold text-indigo-600 mt-0.5">Bareilly • Class 1st–8th & Entrance Prep</div>
+              </div>
+            </button>
+
+            <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              ${navItems.map(item => {
+                const active = state.activeView === item.id;
+                const isCta = item.id === "demo";
+                let cls = "px-3 py-2 rounded-xl text-xs sm:text-sm font-bold transition ";
+                if (active) {
+                  cls += "bg-indigo-600 text-white shadow-xs";
+                } else if (isCta) {
+                  cls += "bg-amber-400 text-slate-950 hover:bg-amber-300";
+                } else {
+                  cls += "text-slate-700 hover:bg-slate-100";
+                }
+                return `<button onclick="setView('${item.id}')" class="${cls}">${item.label}</button>`;
+              }).join("")}
+            </nav>
+          </div>
+        </header>
+      `;
+    }
+
+    function renderHomePage() {
+      const quickWhatsApp = buildWhatsAppUrl(
+        PORTAL_PHONE,
+        "Hello Shivam Sir (Shiv Classes, Bareilly), I visited your website and would like to know more about classes / home tuition."
+      );
+
+      return `
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 space-y-10">
+          <!-- Hero Banner -->
+          <div class="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-7 sm:p-12 shadow-2xl border border-indigo-800/40 relative overflow-hidden">
+            <div class="max-w-3xl space-y-5 relative z-10">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-400/15 border border-amber-400/30 text-amber-300 text-xs font-extrabold tracking-wide uppercase">
+                Bareilly's Dedicated Foundation & Entrance Academy
+              </span>
+              <h1 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">
+                Strong Fundamentals for <span class="text-amber-300">Class 1st–8th</span> & School Entrance Success.
+              </h1>
+              <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+                Personalized Home Tuition in Bareilly and focused small-batch coaching by <strong>Shivam Verma</strong>. Weekly concept tests, OMR sheet drills for Sainik School, Navodaya (JNVST), RIMC & RMS, and transparent post-month fees.
+              </p>
+              <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button onclick="setView('demo')" class="px-6 py-3.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm shadow-lg transition">
+                  Book Free Demo Class
+                </button>
+                <a href="${quickWhatsApp}" target="_blank" rel="noopener noreferrer" class="px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-sm shadow-lg transition">
+                  WhatsApp
+                </a>
+                <button onclick="setView('entrance')" class="px-5 py-3.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-sm border border-white/20 transition">
+                  Explore Entrance Exams &rarr;
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Direct Contact & Location Quick Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="tel:+${PORTAL_PHONE}" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-indigo-400 transition flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-indigo-50 text-indigo-700 font-black flex items-center justify-center shrink-0">CALL</div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-400">Call Direct</div>
+                <div class="text-sm font-extrabold text-slate-900">${PORTAL_DISPLAY_PHONE}</div>
+              </div>
+            </a>
+            <a href="${quickWhatsApp}" target="_blank" rel="noopener noreferrer" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-emerald-400 transition flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-700 font-black flex items-center justify-center shrink-0">WA</div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-400">WhatsApp Chat</div>
+                <div class="text-sm font-extrabold text-slate-900">${PORTAL_DISPLAY_PHONE}</div>
+              </div>
+            </a>
+            <a href="mailto:${PORTAL_CONTACT_EMAIL}" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-amber-400 transition flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-amber-50 text-amber-700 font-black flex items-center justify-center shrink-0">MAIL</div>
+              <div class="min-w-0">
+                <div class="text-[11px] font-bold uppercase text-slate-400">Official Gmail</div>
+                <div class="text-sm font-extrabold text-slate-900 truncate">${PORTAL_CONTACT_EMAIL}</div>
+              </div>
+            </a>
+            <a href="${PORTAL_MAP_URL}" target="_blank" rel="noopener noreferrer" class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs hover:border-indigo-400 transition flex items-center gap-3.5">
+              <div class="w-11 h-11 rounded-xl bg-slate-100 text-slate-700 font-black flex items-center justify-center shrink-0">LOC</div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-400">Location (Open Map)</div>
+                <div class="text-xs font-bold text-slate-800 leading-snug">Shiv Nagar Colony, Bareilly</div>
+              </div>
+            </a>
+          </div>
+
+          <!-- Core Academic Programs -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:shadow-md transition space-y-3">
+              <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-extrabold">Class 1st to 8th</span>
+              <h2 class="text-xl font-extrabold text-slate-900">All-Subject Foundation</h2>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Complete CBSE & ICSE syllabus coverage in Mathematics, Science, English, Hindi & SST with weekly chapter tests and clear progress tracking.
+              </p>
+              <button onclick="setView('demo')" class="text-xs font-extrabold text-indigo-600 hover:underline pt-1">Book Class 1st–8th Demo &rarr;</button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:shadow-md transition space-y-3">
+              <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-extrabold">1-on-1 Attention</span>
+              <h2 class="text-xl font-extrabold text-slate-900">Home Tuition in Bareilly</h2>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Dedicated doorstep home tutoring across Bareilly with customized study plans, daily homework supervision, and regular parent feedback.
+              </p>
+              <button onclick="setView('demo')" class="text-xs font-extrabold text-amber-700 hover:underline pt-1">Request Home Tutor &rarr;</button>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs hover:shadow-md transition space-y-3">
+              <span class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-extrabold">Competitive Edge</span>
+              <h2 class="text-xl font-extrabold text-slate-900">School Entrance Exams</h2>
+              <p class="text-sm text-slate-600 leading-relaxed">
+                Targeted preparation for Sainik School (AISSEE), Navodaya (JNVST), RIMC, RMS, BHU CHS & AMU with timed OMR mock evaluations.
+              </p>
+              <button onclick="setView('entrance')" class="text-xs font-extrabold text-emerald-700 hover:underline pt-1">View Exam Syllabus & Pattern &rarr;</button>
+            </div>
+          </div>
+
+          <!-- Latest Portal Notices -->
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-extrabold text-slate-900">Latest Announcements & Batch Notices</h3>
+              <span class="text-xs font-bold text-indigo-600">Updated Live</span>
+            </div>
+            <div class="space-y-3">
+              ${state.notices.map(n => `
+                <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+                  <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <span class="text-sm font-bold text-slate-900">${n.title}</span>
+                    <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700">${n.audience} • ${n.date}</span>
+                  </div>
+                  <p class="text-xs sm:text-sm text-slate-600">${n.message}</p>
+                </div>
+              `).join("")}
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderEntranceExamsPage() {
+      const selectedExam = ENTRANCE_EXAMS.find(ex => ex.id === state.selectedExamId);
+
+      if (selectedExam) {
+        const waInquiry = buildWhatsAppUrl(
+          PORTAL_PHONE,
+          `Hello Shiv Classes, I want details and a free demo for ${selectedExam.shortName} entrance exam preparation.`
+        );
+        return `
+          <section class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <button onclick="openExamDetail(null)" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 text-xs sm:text-sm font-bold text-slate-700 hover:bg-slate-50">
+              &larr; Back to All Entrance Exams List
+            </button>
+
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+              <div class="border-b border-slate-100 pb-4 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Entrance Exam Complete Guide</span>
+                  <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">${selectedExam.fullName}</h1>
+                </div>
+                <a href="${waInquiry}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">
+                  Enquire on WhatsApp
+                </a>
+              </div>
+
+              <div class="overflow-x-auto rounded-2xl border border-slate-200">
+                <table class="w-full text-sm text-left border-collapse">
+                  <tbody class="divide-y divide-slate-200">
+                    <tr class="bg-slate-50">
+                      <th class="p-4 font-extrabold text-slate-800 w-1/3">Exam Name</th>
+                      <td class="p-4 font-semibold text-slate-900">${selectedExam.shortName}</td>
+                    </tr>
+                    <tr>
+                      <th class="p-4 font-extrabold text-slate-800">Eligibility & Age Criteria</th>
+                      <td class="p-4 text-slate-700">${selectedExam.eligibility}</td>
+                    </tr>
+                    <tr class="bg-slate-50">
+                      <th class="p-4 font-extrabold text-slate-800">Examination Mode</th>
+                      <td class="p-4 text-slate-700">${selectedExam.mode}</td>
+                    </tr>
+                    <tr>
+                      <th class="p-4 font-extrabold text-slate-800">Core Syllabus Subjects</th>
+                      <td class="p-4 text-slate-700">${selectedExam.syllabus}</td>
+                    </tr>
+                    <tr class="bg-slate-50">
+                      <th class="p-4 font-extrabold text-slate-800">Question Paper Pattern</th>
+                      <td class="p-4 text-slate-700">${selectedExam.examPattern}</td>
+                    </tr>
+                    <tr>
+                      <th class="p-4 font-extrabold text-slate-800">Tentative Exam Schedule</th>
+                      <td class="p-4 text-slate-700">${selectedExam.tentativeSchedule}</td>
+                    </tr>
+                    <tr class="bg-indigo-50/60">
+                      <th class="p-4 font-extrabold text-indigo-900">Shiv Classes Preparation Strategy</th>
+                      <td class="p-4 font-medium text-indigo-950">${selectedExam.coachingFocus}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="flex flex-wrap gap-3 pt-2">
+                <button onclick="setView('demo')" class="px-5 py-3 rounded-xl bg-indigo-600 text-white text-xs sm:text-sm font-bold hover:bg-indigo-700">
+                  Book Demo for ${selectedExam.shortName}
+                </button>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      return `
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Entrance Exam Directory</span>
+            <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">School Entrance Examinations</h1>
+            <p class="text-sm text-slate-600 mt-1">
+              Click any entrance exam below to inspect complete eligibility, syllabus, exam pattern, and tentative schedule in a structured table.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            ${ENTRANCE_EXAMS.map((ex, idx) => `
+              <button onclick="openExamDetail('${ex.id}')" class="text-left bg-white rounded-2xl p-6 border border-slate-200 hover:border-indigo-500 hover:shadow-md transition group flex items-start justify-between gap-4">
+                <div class="space-y-1.5">
+                  <div class="text-xs font-extrabold text-indigo-600">0${idx + 1} • ${ex.mode}</div>
+                  <h2 class="text-lg font-extrabold text-slate-900 group-hover:text-indigo-700">${ex.shortName}</h2>
+                  <p class="text-xs text-slate-500 line-clamp-2">${ex.fullName}</p>
+                </div>
+                <span class="px-3 py-1.5 rounded-xl bg-slate-100 group-hover:bg-indigo-600 group-hover:text-white text-xs font-bold text-slate-700 shrink-0 transition">
+                  View Details &rarr;
+                </span>
+              </button>
+            `).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderBookDemoPage() {
+      return `
+        <section class="max-w-3xl mx-auto px-4 sm:px-6 py-8">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-6">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-amber-600">Free Trial Session</span>
+              <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Book a Free Demo Class</h1>
+              <p class="text-sm text-slate-600 mt-1">
+                Fill in the required details below. Your demo request will open directly on WhatsApp (<strong>${PORTAL_DISPLAY_PHONE}</strong>) for instant slot confirmation.
+              </p>
+            </div>
+
+            <form onsubmit="submitBookDemoToWhatsApp(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Student Name *</label>
+                  <input id="demoStuName" type="text" required placeholder="Enter student full name" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Parent / Guardian Name *</label>
+                  <input id="demoParentName" type="text" required placeholder="Enter parent name" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Class or Entrance Exam *</label>
+                  <select id="demoClass" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <optgroup label="Foundation Classes">
+                      <option value="Class 1st">Class 1st</option>
+                      <option value="Class 2nd">Class 2nd</option>
+                      <option value="Class 3rd">Class 3rd</option>
+                      <option value="Class 4th">Class 4th</option>
+                      <option value="Class 5th">Class 5th</option>
+                      <option value="Class 6th" selected>Class 6th</option>
+                      <option value="Class 7th">Class 7th</option>
+                      <option value="Class 8th">Class 8th</option>
+                    </optgroup>
+                    <optgroup label="Entrance Exams">
+                      ${ENTRANCE_EXAMS.map(ex => `<option value="Entrance: ${ex.shortName}">Entrance: ${ex.shortName}</option>`).join("")}
+                    </optgroup>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Tuition Mode *</label>
+                  <select id="demoMode" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="Home Tuition (Bareilly)">Home Tuition (Bareilly)</option>
+                    <option value="Coaching Batch">Coaching Batch</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Mobile / WhatsApp Number *</label>
+                  <input id="demoPhone" type="tel" required placeholder="e.g. 9876543210" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Preferred Demo Date</label>
+                  <input id="demoDate" type="date" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Bareilly Locality / Full Address *</label>
+                <textarea id="demoAddress" rows="2" required placeholder="Enter your colony / locality in Bareilly" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+              </div>
+
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
+                Send Demo Request on WhatsApp (${PORTAL_DISPLAY_PHONE})
+              </button>
+            </form>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAboutPage() {
+      return `
+        <section class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+          <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-xs space-y-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-b border-slate-100 pb-6">
+              <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-600 to-slate-900 text-amber-300 font-black text-2xl flex items-center justify-center shadow-lg shrink-0">
+                SV
+              </div>
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">About Institute & Author</span>
+                <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Shivam Verma</h1>
+                <p class="text-sm font-semibold text-slate-600">Founder & Lead Educator • Shiv Classes, Bareilly (U.P.)</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm text-slate-700 leading-relaxed">
+              <div class="space-y-3">
+                <h2 class="text-lg font-extrabold text-slate-900">About Shiv Classes</h2>
+                <p>
+                  <strong>Shiv Classes</strong> was established in Bareilly with a clear mission: to build rock-solid academic foundations for students of <strong>Class 1st to 8th</strong> and prepare young aspirants for prestigious residential school entrance exams including <strong>Sainik School (AISSEE), Navodaya Vidyalaya (JNVST), RIMC, RMS, BHU CHS, and AMU</strong>.
+                </p>
+                <p>
+                  We believe in complete transparency with parents—featuring weekly evaluated tests, OMR sheet practice, digital attendance logs, and a <strong>strictly post-month fee policy (no advance fees)</strong>.
+                </p>
+              </div>
+
+              <div class="space-y-3 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                <h2 class="text-lg font-extrabold text-slate-900">About the Author & Educator</h2>
+                <p>
+                  <strong>Shivam Verma</strong> specializes in simplifying Mathematics, Logical Reasoning, Science, and English grammar so that every child learns with clarity rather than rote memorization.
+                </p>
+                <ul class="space-y-2 text-xs font-semibold text-slate-800 pt-1">
+                  <li>• Personalized 1-on-1 Home Tuition across Bareilly</li>
+                  <li>• Weekly Test & OMR Mock Performance Analytics</li>
+                  <li>• Direct Parent-Teacher Communication on WhatsApp</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderContactPage() {
+      const directWa = buildWhatsAppUrl(
+        PORTAL_PHONE,
+        "Hello Shivam Verma (Shiv Classes), I would like to connect regarding tuition / admission."
+      );
+
+      return `
+        <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8">
+          <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+            <div class="lg:col-span-2 bg-slate-900 text-white rounded-3xl p-6 sm:p-8 space-y-6">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Get In Touch</span>
+                <h1 class="text-2xl font-black mt-1">Contact Shiv Classes</h1>
+                <p class="text-xs sm:text-sm text-slate-300 mt-1">
+                  Reach out directly via Call, WhatsApp, or Gmail for Class 1st–8th Home Tuition and School Entrance batches in Bareilly.
+                </p>
+              </div>
+
+              <div class="space-y-4 text-sm">
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+                  <div class="text-[11px] uppercase font-bold text-amber-300">Mobile Number (Call)</div>
+                  <a href="tel:+${PORTAL_PHONE}" class="text-base font-extrabold hover:underline">${PORTAL_DISPLAY_PHONE}</a>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+                  <div class="text-[11px] uppercase font-bold text-emerald-300">WhatsApp Number</div>
+                  <a href="${directWa}" target="_blank" rel="noopener noreferrer" class="text-base font-extrabold hover:underline">${PORTAL_DISPLAY_PHONE}</a>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+                  <div class="text-[11px] uppercase font-bold text-indigo-300">Official Gmail</div>
+                  <a href="mailto:${PORTAL_CONTACT_EMAIL}" class="text-sm font-extrabold break-all hover:underline">${PORTAL_CONTACT_EMAIL}</a>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-white/10 border border-white/10">
+                  <div class="text-[11px] uppercase font-bold text-slate-300">Location</div>
+                  <a href="${PORTAL_MAP_URL}" target="_blank" rel="noopener noreferrer" class="text-xs font-semibold text-slate-100 mt-0.5 block hover:underline">${PORTAL_ADDRESS} (View on Google Maps &rarr;)</a>
+                </div>
+              </div>
+
+              <div class="overflow-hidden rounded-2xl border border-white/15">
+                ${PORTAL_MAP_EMBED}
+              </div>
+            </div>
+
+            <div class="lg:col-span-3 bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-xs space-y-5">
+              <div>
+                <h2 class="text-xl font-black text-slate-900">Send Inquiry Directly to WhatsApp</h2>
+                <p class="text-xs sm:text-sm text-slate-600 mt-1">
+                  Fill in your details below and click send—your message will be formatted and sent straight to <strong>${PORTAL_DISPLAY_PHONE}</strong> on WhatsApp.
+                </p>
+              </div>
+
+              <form onsubmit="submitContactToWhatsApp(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Your Name *</label>
+                    <input id="contactName" type="text" required placeholder="Parent or Student Name" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Your Mobile / WhatsApp *</label>
+                    <input id="contactPhone" type="tel" required placeholder="10-digit mobile number" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Inquiry Subject *</label>
+                  <select id="contactTopic" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none">
+                    <option value="Home Tuition Inquiry (Class 1st–8th)">Home Tuition Inquiry (Class 1st–8th)</option>
+                    <option value="School Entrance Exam Coaching (Sainik / Navodaya / RIMC / RMS)">School Entrance Exam Coaching (Sainik / Navodaya / RIMC / RMS)</option>
+                    <option value="Fee Structure & Batch Timings">Fee Structure & Batch Timings</option>
+                    <option value="Student Portal / Login Help">Student Portal / Login Help</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Message / Details *</label>
+                  <textarea id="contactMessage" rows="4" required placeholder="Write student class, locality in Bareilly, or your question..." class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition">
+                  Send Message on WhatsApp (${PORTAL_DISPLAY_PHONE})
+                </button>
+              </form>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderStudentPortalPage() {
+      const student = state.students.find(s => s.id === state.loggedInStudentId);
+
+      if (student) {
+        const att = getStudentAttendanceSummary(student.id);
+        const tests = state.weeklyTests.filter(t => t.studentId === student.id);
+        const omrs = state.omrMocks.filter(o => o.studentId === student.id);
+        const cycle = calculatePostMonthFeeCycle(student.joinDate, student.paidDate, student.feeStatus);
+        const totalFee = (Number(student.feeAmount) || 0) + (Number(student.lateFee) || 0);
+
+        return `
+          <section class="max-w-6xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+            <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold">${student.id}</span>
+                  <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-bold">${student.className}${student.entranceExam ? " • " + student.entranceExam : ""}</span>
+                  <span class="px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">${student.mode}</span>
+                </div>
+                <h1 class="text-2xl font-black text-slate-900 mt-2">${student.name}</h1>
+                <p class="text-xs sm:text-sm text-slate-600">Father's Name: <strong>${student.fatherName}</strong> • Subjects: <strong>${student.subjects.join(", ")}</strong></p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openReportCardModal('${student.id}')" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+                  Print Report Card
+                </button>
+                <button onclick="openFeeInvoiceModal('${student.id}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700">
+                  View Fee Receipt
+                </button>
+                <button onclick="logoutStudent()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
+                  Sign Out
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+                <div class="text-xs font-bold text-slate-500 uppercase">Overall Attendance</div>
+                <div class="text-3xl font-black text-indigo-600 mt-1">${att.pct}%</div>
+                <div class="text-xs text-slate-600 mt-1">Present: ${att.present} • Late: ${att.late} • Absent: ${att.absent} • Leave: ${att.leave}</div>
+              </div>
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+                <div class="text-xs font-bold text-slate-500 uppercase">Weekly Tests Attempted</div>
+                <div class="text-3xl font-black text-slate-900 mt-1">${tests.length}</div>
+                <div class="text-xs text-slate-600 mt-1">${tests[0] ? `Latest: ${tests[0].subject} (${tests[0].percentage}% - ${tests[0].result})` : "Awaiting first test"}</div>
+              </div>
+              <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-xs">
+                <div class="text-xs font-bold text-slate-500 uppercase">Fee Status (Post-Month Policy)</div>
+                <div class="text-2xl font-black mt-1 ${student.feeStatus === "Paid" ? "text-emerald-600" : student.feeStatus === "Pending" ? "text-rose-600" : "text-amber-600"}">
+                  ${student.feeStatus} — Rs. ${totalFee}
+                </div>
+                <div class="text-xs text-slate-600 mt-1">Joined: ${student.joinDate} • Month Cycle Due: ${cycle.dueDate}</div>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-lg font-extrabold text-slate-900">Fee Ledger & Payment Details</h2>
+              <p class="text-xs text-slate-500">Note: Shiv Classes does not charge advance fees. Monthly fee becomes due after completing 30 days from your Join Date.</p>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-left border border-slate-200 rounded-xl overflow-hidden">
+                  <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th class="p-3">Join Date</th>
+                      <th class="p-3">Month Due Date</th>
+                      <th class="p-3">Paid Date</th>
+                      <th class="p-3">Mode</th>
+                      <th class="p-3">Base Fee</th>
+                      <th class="p-3">Late Days / Fee</th>
+                      <th class="p-3">Status</th>
+                      <th class="p-3">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="border-t border-slate-200">
+                      <td class="p-3 font-medium">${student.joinDate}</td>
+                      <td class="p-3 font-medium">${cycle.dueDate}</td>
+                      <td class="p-3">${student.paidDate || "—"}</td>
+                      <td class="p-3">${student.paymentMode}</td>
+                      <td class="p-3 font-bold">Rs. ${student.feeAmount}</td>
+                      <td class="p-3">${student.lateDays || 0} days (Rs. ${student.lateFee || 0})</td>
+                      <td class="p-3 font-extrabold ${student.feeStatus === "Paid" ? "text-emerald-700" : student.feeStatus === "Pending" ? "text-rose-700" : "text-amber-700"}">${student.feeStatus}</td>
+                      <td class="p-3 text-slate-600">${student.feeRemark || "—"}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-lg font-extrabold text-slate-900">Weekly Test Marks & Remarks</h2>
+              ${
+                tests.length === 0
+                  ? `<p class="text-sm text-slate-500">No weekly test marks uploaded yet.</p>`
+                  : `<div class="overflow-x-auto">
+                      <table class="w-full text-xs sm:text-sm text-left border border-slate-200">
+                        <thead class="bg-slate-100 text-slate-700">
+                          <tr>
+                            <th class="p-3">Date</th>
+                            <th class="p-3">Subject</th>
+                            <th class="p-3">Chapter / Topic</th>
+                            <th class="p-3">Marks</th>
+                            <th class="p-3">Percentage</th>
+                            <th class="p-3">Result</th>
+                            <th class="p-3">Teacher Remark</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                          ${tests.map(t => `
+                            <tr>
+                              <td class="p-3">${t.date}</td>
+                              <td class="p-3 font-bold">${t.subject}</td>
+                              <td class="p-3">${t.topic}</td>
+                              <td class="p-3 font-bold">${t.obtained} / ${t.total}</td>
+                              <td class="p-3 font-extrabold text-indigo-700">${t.percentage}%</td>
+                              <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${t.result === "Pass" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${t.result}</span></td>
+                              <td class="p-3 text-slate-600">${t.remark}</td>
+                            </tr>
+                          `).join("")}
+                        </tbody>
+                      </table>
+                    </div>`
+              }
+            </div>
+
+            ${
+              omrs.length > 0
+                ? `<div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+                    <h2 class="text-lg font-extrabold text-slate-900">Entrance OMR Mock Scores</h2>
+                    <div class="overflow-x-auto">
+                      <table class="w-full text-xs sm:text-sm text-left border border-slate-200">
+                        <thead class="bg-indigo-50 text-indigo-900">
+                          <tr>
+                            <th class="p-3">Date</th>
+                            <th class="p-3">Entrance Exam</th>
+                            <th class="p-3">Paper Code</th>
+                            <th class="p-3">Score</th>
+                            <th class="p-3">Percentage</th>
+                            <th class="p-3">Result</th>
+                            <th class="p-3">Remark</th>
+                          </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-200">
+                          ${omrs.map(o => `
+                            <tr>
+                              <td class="p-3">${o.date}</td>
+                              <td class="p-3 font-bold">${o.examName}</td>
+                              <td class="p-3">${o.paperCode}</td>
+                              <td class="p-3 font-bold">${o.obtained} / ${o.total}</td>
+                              <td class="p-3 font-extrabold text-indigo-700">${o.percentage}%</td>
+                              <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${o.result === "Pass" ? "bg-emerald-100 text-emerald-800" : "bg-rose-100 text-rose-800"}">${o.result}</span></td>
+                              <td class="p-3 text-slate-600">${o.remark}</td>
+                            </tr>
+                          `).join("")}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>`
+                : ""
+            }
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h2 class="text-lg font-extrabold text-slate-900">Attendance Log</h2>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-left border border-slate-200">
+                  <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th class="p-3">Date</th>
+                      <th class="p-3">Status</th>
+                      <th class="p-3">Teacher Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${att.logs.map(l => {
+                      const badge =
+                        l.status === "Present" ? "bg-emerald-100 text-emerald-800" :
+                        l.status === "Absent" ? "bg-rose-100 text-rose-800" :
+                        l.status === "Late" ? "bg-amber-100 text-amber-800" :
+                        "bg-sky-100 text-sky-800";
+                      return `
+                        <tr>
+                          <td class="p-3 font-medium">${l.date}</td>
+                          <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${badge}">${l.status}</span></td>
+                          <td class="p-3 text-slate-600">${l.remark || "—"}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      const askAdminWaUrl = buildWhatsAppUrl(
+        PORTAL_PHONE,
+        "Hello Shivam Sir (Shiv Classes), I forgot my Student Portal password/PIN. Please share my login PIN or WhatsApp OTP."
+      );
+
+      return `
+        <section class="max-w-md mx-auto px-4 sm:px-6 py-10">
+          <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+            <div class="text-center space-y-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes Student Access</span>
+              <h1 class="text-2xl font-black text-slate-900">Student Portal Login</h1>
+              <p class="text-xs text-slate-500">Sign in with your Student ID and Password or Admin-assigned PIN.</p>
+            </div>
+
+            <form onsubmit="handleStudentLogin(event)" class="space-y-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Student ID</label>
+                <input id="stuLoginId" type="text" required placeholder="e.g. SC1001" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Password or PIN</label>
+                <input id="stuLoginPass" type="password" required placeholder="Enter password or PIN" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+              </div>
+              <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm transition">
+                Sign In to Student Portal
+              </button>
+            </form>
+
+            <div class="pt-3 border-t border-slate-100">
+              <div class="flex items-center justify-between">
+                <button type="button" onclick="toggleForgotPassword()" class="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 hover:underline">
+                  Forgot Password?
+                </button>
+                <a href="${askAdminWaUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 hover:underline">
+                  Ask Admin on WhatsApp &rarr;
+                </a>
+              </div>
+
+              ${
+                state.showForgotBox
+                  ? `<div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                      <div class="text-xs font-extrabold text-slate-800">Recover Student Password</div>
+
+                      <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+                        <button type="button" onclick="setRecoveryChannel('email')" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition ${state.recoveryChannel === "email" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">
+                          Email OTP (Default)
+                        </button>
+                        <button type="button" onclick="setRecoveryChannel('whatsapp')" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition ${state.recoveryChannel === "whatsapp" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"}">
+                          WhatsApp OTP
+                        </button>
+                      </div>
+
+                      <p class="text-[11px] text-slate-600 leading-relaxed">
+                        ${
+                          state.recoveryChannel === "email"
+                            ? "Enter your Student ID to receive a 6-digit recovery OTP on your registered email address."
+                            : "If email OTP does not arrive, generate a WhatsApp OTP here—it appears in the Admin system so you can ask Admin directly in 1 click."
+                        }
+                      </p>
+
+                      <form onsubmit="sendStudentRecoveryOtp(event)" class="flex gap-2">
+                        <input id="forgotStuId" type="text" required value="${state.recoveryStudentId}" placeholder="Student ID (e.g. SC1001)" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl uppercase bg-white" />
+                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shrink-0">
+                          Send OTP
+                        </button>
+                      </form>
+
+                      ${
+                        state.recoveryChannel === "whatsapp"
+                          ? `<a href="${askAdminWaUrl}" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
+                              Ask Admin for WhatsApp OTP (1-Click)
+                            </a>`
+                          : ""
+                      }
+
+                      ${
+                        state.generatedStudentOtp
+                          ? `<form onsubmit="verifyStudentOtpAndReset(event)" class="pt-2 border-t border-slate-200 space-y-2.5">
+                              <div class="text-[11px] font-bold text-emerald-700">OTP active for ${state.recoveryStudentId}. Enter OTP & set new password:</div>
+                              <input id="verifyStuOtp" type="text" required placeholder="Enter 6-digit OTP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+                              <input id="newStuPass" type="password" required placeholder="Create new password (min 4 chars)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+                              <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
+                                Verify OTP & Save New Password
+                              </button>
+                            </form>`
+                          : ""
+                      }
+                    </div>`
+                  : ""
+              }
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderAdminPanelPage() {
+      if (!state.isAdminAuthenticated) {
+        return `
+          <section class="max-w-md mx-auto px-4 sm:px-6 py-10">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200 shadow-sm space-y-5">
+              <div class="text-center space-y-1">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Restricted Access</span>
+                <h1 class="text-2xl font-black text-slate-900">Admin Panel</h1>
+                <p class="text-xs text-slate-500">Enter your Admin PIN to manage students, attendance, tests, OMR mocks, and fees.</p>
+              </div>
+
+              <form onsubmit="handleAdminUnlock(event)" class="space-y-4">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Admin Security PIN</label>
+                  <input id="adminPinInput" type="password" required placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm">
+                  Unlock Admin Panel
+                </button>
+              </form>
+
+              <div class="pt-3 border-t border-slate-100">
+                <button type="button" onclick="state.showAdminForgot = !state.showAdminForgot; renderApp();" class="text-xs font-extrabold text-indigo-600 hover:underline">
+                  Forgot Password / Reset Admin PIN?
+                </button>
+
+                ${
+                  state.showAdminForgot
+                    ? `<div class="mt-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
+                        <p class="text-xs text-slate-600">Send a 6-digit verification OTP to your registered Gmail account to reset the Admin PIN.</p>
+                        <button type="button" onclick="sendAdminResetOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
+                          Send OTP via Gmail
+                        </button>
+                        ${
+                          state.generatedAdminOtp
+                            ? `<form onsubmit="resetAdminPinWithOtp(event)" class="space-y-2 pt-2 border-t border-slate-200">
+                                <input id="adminOtpInput" type="text" required placeholder="Enter Gmail OTP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+                                <input id="newAdminPinInput" type="password" required placeholder="Set New Admin PIN" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
+                                <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
+                                  Verify OTP & Update PIN
+                                </button>
+                              </form>`
+                            : ""
+                        }
+                      </div>`
+                    : ""
+                }
+              </div>
+            </div>
+          </section>
+        `;
+      }
+
+      const topics = [
+        { id: "students", label: "1. Students & Enroll" },
+        { id: "attendance", label: "2. Attendance" },
+        { id: "tests", label: "3. Weekly Test Marks" },
+        { id: "omr", label: "4. Entrance OMR Mocks" },
+        { id: "fees", label: "5. Fee Ledger & Receipts" },
+        { id: "notices", label: "6. Notices & Backup" }
+      ];
+
+      let topicContent = "";
+
+      if (state.adminTopic === "students") {
+        const editStu = state.editingStudentId ? state.students.find(s => s.id === state.editingStudentId) : null;
+        const selectedClass = editStu ? editStu.className : "Class 6th";
+        const selectedSubjects = editStu ? editStu.subjects : ["All Subjects"];
+
+        topicContent = `
+          <div class="space-y-6">
+            ${
+              state.otpRequests.length > 0
+                ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2">
+                    <div class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Active Student WhatsApp OTP Requests</div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      ${state.otpRequests.map(req => {
+                        const sendOtpWa = buildWhatsAppUrl(
+                          req.phone,
+                          `Hello ${req.studentName} (${req.studentId}), your Shiv Classes Student Portal password reset OTP is *${req.otp}*. — Shivam Verma`
+                        );
+                        return `
+                          <div class="bg-white p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
+                            <div class="text-xs">
+                              <div class="font-extrabold text-slate-900">${req.studentName} (${req.studentId})</div>
+                              <div class="text-slate-600">OTP: <span class="font-black text-indigo-700 text-sm">${req.otp}</span> • ${req.requestedAt}</div>
+                            </div>
+                            <a href="${sendOtpWa}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 shrink-0">
+                              Send OTP on WA
+                            </a>
+                          </div>
+                        `;
+                      }).join("")}
+                    </div>
+                  </div>`
+                : ""
+            }
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 class="text-lg font-extrabold text-slate-900">${editStu ? `Edit Student — ${editStu.name} (${editStu.id})` : "Add / Enroll New Student"}</h2>
+                  <p class="text-xs text-slate-500">Student ID is generated automatically (${editStu ? editStu.id : generateNextStudentId()}).</p>
+                </div>
+                ${
+                  editStu
+                    ? `<button type="button" onclick="cancelEditStudent()" class="px-3 py-1.5 rounded-xl bg-slate-100 text-xs font-bold text-slate-700 hover:bg-slate-200">Cancel Edit</button>`
+                    : ""
+                }
+              </div>
+
+              <form onsubmit="saveStudentRecord(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Student ID (Auto)</label>
+                    <input type="text" readonly value="${editStu ? editStu.id : generateNextStudentId()}" class="w-full px-3 py-2 text-sm bg-slate-100 border border-slate-300 rounded-xl font-extrabold text-indigo-700" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Student Name *</label>
+                    <input id="stuName" type="text" required value="${editStu ? editStu.name : ""}" placeholder="Full name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Father's Name *</label>
+                    <input id="stuFatherName" type="text" required value="${editStu ? editStu.fatherName : ""}" placeholder="Father's full name" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Class / Stream *</label>
+                    <select id="stuClass" onchange="onClassSelectChange(this)" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      ${CLASS_OPTIONS.map(c => `<option value="${c}" ${selectedClass === c ? "selected" : ""}>${c}</option>`).join("")}
+                    </select>
+                  </div>
+                </div>
+
+                <div id="entranceExamFieldWrap" class="${selectedClass === "Entrance" ? "" : "hidden"} p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200">
+                  <label class="block text-xs font-extrabold text-indigo-900 mb-1">Select Target Entrance Exam *</label>
+                  <select id="stuEntranceExam" class="w-full sm:w-1/2 px-3 py-2 text-sm bg-white border border-indigo-300 rounded-xl">
+                    ${ENTRANCE_EXAMS.map(ex => `<option value="${ex.shortName}" ${editStu?.entranceExam === ex.shortName ? "selected" : ""}>${ex.shortName}</option>`).join("")}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Subjects Enrolled (Includes All Subjects & Entrance)</label>
+                  <div class="flex flex-wrap gap-2">
+                    ${ALL_SUBJECT_OPTIONS.map(sub => {
+                      const checked = selectedSubjects.includes(sub) ? "checked" : "";
+                      return `
+                        <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 text-xs font-semibold cursor-pointer hover:bg-indigo-50">
+                          <input type="checkbox" name="stuSubjects" value="${sub}" ${checked} onchange="toggleSubjectCheckbox('${sub}')" class="rounded text-indigo-600" />
+                          <span>${sub}</span>
+                        </label>
+                      `;
+                    }).join("")}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Tuition Mode</label>
+                    <select id="stuMode" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      <option value="Home Tuition" ${editStu?.mode === "Home Tuition" ? "selected" : ""}>Home Tuition</option>
+                      <option value="Coaching Batch" ${editStu?.mode === "Coaching Batch" ? "selected" : ""}>Coaching Batch</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp Number *</label>
+                    <input id="stuPhone" type="tel" required value="${editStu ? editStu.phone : ""}" placeholder="e.g. 919876543210" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Student/Parent Email</label>
+                    <input id="stuEmail" type="email" value="${editStu ? editStu.email : ""}" placeholder="Optional for Email OTP" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Admin-Set PIN / Backup Pass *</label>
+                    <input id="stuAdminPin" type="text" required value="${editStu ? editStu.adminPin : Math.floor(1000 + Math.random() * 9000)}" placeholder="4-digit PIN" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold text-indigo-700" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Admission / Join Date *</label>
+                    <input id="stuJoinDate" type="date" required value="${editStu ? editStu.joinDate : new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Monthly Fee (Rs.) *</label>
+                    <input id="stuFeeAmount" type="number" required value="${editStu ? editStu.feeAmount : 2500}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
+                  ${editStu ? "Save Updated Student Details" : "Enroll Student"}
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-lg font-extrabold text-slate-900">Enrolled Student Directory (${state.students.length})</h2>
+                <span class="text-xs text-slate-500">Shows both Admin-Set PIN & Student-Set Login Password</span>
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border border-slate-200">
+                  <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th class="p-3">ID & Name</th>
+                      <th class="p-3">Father's Name</th>
+                      <th class="p-3">Class & Subjects</th>
+                      <th class="p-3">WhatsApp & Join Date</th>
+                      <th class="p-3">Admin PIN / Student Pass</th>
+                      <th class="p-3">WhatsApp Reports & Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${state.students.map(st => {
+                      const waMsgs = getStudentWhatsAppMessages(st);
+                      return `
+                        <tr>
+                          <td class="p-3">
+                            <span class="font-extrabold text-indigo-700">${st.id}</span>
+                            <div class="font-bold text-slate-900 text-sm">${st.name}</div>
+                            <span class="text-[11px] text-slate-500">${st.mode}</span>
+                          </td>
+                          <td class="p-3 font-medium text-slate-800">${st.fatherName}</td>
+                          <td class="p-3">
+                            <div class="font-bold text-slate-900">${st.className}${st.entranceExam ? ` (${st.entranceExam})` : ""}</div>
+                            <div class="text-[11px] text-slate-600">${st.subjects.join(", ")}</div>
+                          </td>
+                          <td class="p-3">
+                            <div class="font-semibold text-slate-800">${st.phone}</div>
+                            <div class="text-[11px] text-slate-500">Joined: ${st.joinDate}</div>
+                          </td>
+                          <td class="p-3 space-y-1">
+                            <div class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold inline-block">Admin PIN: ${st.adminPin}</div>
+                            <div class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold block">Student Pass: ${st.password}</div>
+                          </td>
+                          <td class="p-3 space-y-1.5">
+                            <div class="flex flex-wrap gap-1.5">
+                              <button type="button" onclick="startEditStudent('${st.id}')" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold hover:bg-amber-200">
+                                Edit
+                              </button>
+                              <a href="${buildWhatsAppUrl(st.phone, waMsgs.reportMsg)}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700">
+                                WA Report
+                              </a>
+                              <button type="button" onclick="openReportCardModal('${st.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-100 text-indigo-800 font-bold hover:bg-indigo-200">
+                                PDF Card
+                              </button>
+                              <button type="button" onclick="deleteStudentRecord('${st.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100">
+                                Delete
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTopic === "attendance") {
+        const dayMap = state.attendance[state.attendanceDate] || {};
+        topicContent = `
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Daily Student Attendance</h2>
+                <p class="text-xs text-slate-500">Mark Present, Absent, Leave, or Late with remarks for every enrolled student in one sheet.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <label class="text-xs font-bold text-slate-700">Date:</label>
+                <input type="date" value="${state.attendanceDate}" onchange="changeAttendanceDate(this.value)" class="px-3 py-2 text-xs font-bold border border-slate-300 rounded-xl" />
+              </div>
+            </div>
+
+            <form onsubmit="saveBulkAttendance(event)" class="space-y-4">
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs sm:text-sm text-left border border-slate-200">
+                  <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th class="p-3">Student</th>
+                      <th class="p-3">Class</th>
+                      <th class="p-3">Attendance Status</th>
+                      <th class="p-3">Remarks</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${state.students.map(st => {
+                      const existing = dayMap[st.id] || { status: "Present", remark: "" };
+                      const statuses = ["Present", "Absent", "Leave", "Late"];
+                      return `
+                        <tr>
+                          <td class="p-3">
+                            <div class="font-bold text-slate-900">${st.name}</div>
+                            <div class="text-[11px] text-slate-500">${st.id} • Father: ${st.fatherName}</div>
+                          </td>
+                          <td class="p-3 text-xs font-semibold">${st.className}</td>
+                          <td class="p-3">
+                            <div class="flex flex-wrap gap-2">
+                              ${statuses.map(statusVal => `
+                                <label class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold cursor-pointer">
+                                  <input type="radio" name="att_${st.id}" value="${statusVal}" ${existing.status === statusVal ? "checked" : ""} />
+                                  <span>${statusVal}</span>
+                                </label>
+                              `).join("")}
+                            </div>
+                          </td>
+                          <td class="p-3">
+                            <input id="att_rem_${st.id}" type="text" value="${existing.remark}" placeholder="Optional remark..." class="w-full px-3 py-1.5 text-xs border border-slate-300 rounded-xl" />
+                          </td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+
+              <button type="submit" class="px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
+                Save Attendance for ${state.attendanceDate}
+              </button>
+            </form>
+          </div>
+        `;
+      } else if (state.adminTopic === "tests") {
+        topicContent = `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <h2 class="text-lg font-extrabold text-slate-900">Record Weekly Test Marks</h2>
+              <form onsubmit="saveWeeklyTest(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Select Student *</label>
+                    <select id="wtStudentId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      ${state.students.map(s => `<option value="${s.id}">${s.name} (${s.id} - ${s.className})</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Test Date *</label>
+                    <input id="wtDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Subject *</label>
+                    <select id="wtSubject" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      ${ALL_SUBJECT_OPTIONS.filter(s => s !== "All Subjects").map(sub => `<option value="${sub}">${sub}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Chapter / Topic *</label>
+                    <input id="wtTopic" type="text" required placeholder="e.g. Algebra Basics" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Obtained Marks *</label>
+                    <input id="wtObtained" type="number" step="0.5" required oninput="previewWeeklyTestAutoCalc()" placeholder="e.g. 44" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Total Marks *</label>
+                    <input id="wtTotal" type="number" required value="50" oninput="previewWeeklyTestAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Custom Remark (Optional)</label>
+                    <input id="wtCustomRemark" type="text" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+
+                <div id="wtAutoPreview" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <span class="text-slate-500">Enter obtained & total marks to auto-calculate percentage, Pass/Fail, and remarks.</span>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
+                  Save Weekly Test Score
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h3 class="text-base font-extrabold text-slate-900">Recorded Weekly Tests</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border border-slate-200">
+                  <thead class="bg-slate-100 text-slate-700">
+                    <tr>
+                      <th class="p-3">Date</th>
+                      <th class="p-3">Student</th>
+                      <th class="p-3">Subject & Topic</th>
+                      <th class="p-3">Marks</th>
+                      <th class="p-3">% & Pass/Fail</th>
+                      <th class="p-3">Auto Remark</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${state.weeklyTests.map(t => {
+                      const st = state.students.find(s => s.id === t.studentId);
+                      return `
+                        <tr>
+                          <td class="p-3">${t.date}</td>
+                          <td class="p-3 font-bold">${st ? st.name : t.studentId}</td>
+                          <td class="p-3"><strong>${t.subject}</strong> — ${t.topic}</td>
+                          <td class="p-3 font-bold">${t.obtained} / ${t.total}</td>
+                          <td class="p-3 font-extrabold ${t.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${t.percentage}% (${t.result})</td>
+                          <td class="p-3 text-slate-600">${t.remark}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTopic === "omr") {
+        topicContent = `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <h2 class="text-lg font-extrabold text-slate-900">Record Entrance OMR Mock Score</h2>
+              <form onsubmit="saveOmrMock(event)" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Select Student *</label>
+                    <select id="omrStudentId" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      ${state.students.map(s => `<option value="${s.id}">${s.name} (${s.id})</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Test Date *</label>
+                    <input id="omrDate" type="date" required value="${new Date().toISOString().slice(0, 10)}" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Entrance Exam *</label>
+                    <select id="omrExamName" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      ${ENTRANCE_EXAMS.map(ex => `<option value="${ex.shortName}">${ex.shortName}</option>`).join("")}
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">OMR Paper Code *</label>
+                    <input id="omrPaperCode" type="text" required placeholder="e.g. AISSEE-MOCK-05" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Obtained Marks *</label>
+                    <input id="omrObtained" type="number" step="0.5" required oninput="previewOmrAutoCalc()" placeholder="e.g. 168" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Total Marks *</label>
+                    <input id="omrTotal" type="number" required value="200" oninput="previewOmrAutoCalc()" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Custom Remark (Optional)</label>
+                    <input id="omrCustomRemark" type="text" placeholder="Leave blank for auto remark" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                </div>
+
+                <div id="omrAutoPreview" class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                  <span class="text-slate-500">Enter OMR obtained & total marks to auto-calculate percentage, Pass/Fail, and remarks.</span>
+                </div>
+
+                <button type="submit" class="px-6 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-extrabold">
+                  Save Entrance OMR Score
+                </button>
+              </form>
+            </div>
+
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-3">
+              <h3 class="text-base font-extrabold text-slate-900">Recorded Entrance OMR Evaluations</h3>
+              <div class="overflow-x-auto">
+                <table class="w-full text-xs text-left border border-slate-200">
+                  <thead class="bg-indigo-50 text-indigo-900">
+                    <tr>
+                      <th class="p-3">Date</th>
+                      <th class="p-3">Student</th>
+                      <th class="p-3">Exam & Paper</th>
+                      <th class="p-3">Marks</th>
+                      <th class="p-3">% & Pass/Fail</th>
+                      <th class="p-3">Auto Remark</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-slate-200">
+                    ${state.omrMocks.map(o => {
+                      const st = state.students.find(s => s.id === o.studentId);
+                      return `
+                        <tr>
+                          <td class="p-3">${o.date}</td>
+                          <td class="p-3 font-bold">${st ? st.name : o.studentId}</td>
+                          <td class="p-3"><strong>${o.examName}</strong> (${o.paperCode})</td>
+                          <td class="p-3 font-bold">${o.obtained} / ${o.total}</td>
+                          <td class="p-3 font-extrabold ${o.result === "Pass" ? "text-emerald-700" : "text-rose-700"}">${o.percentage}% (${o.result})</td>
+                          <td class="p-3 text-slate-600">${o.remark}</td>
+                        </tr>
+                      `;
+                    }).join("")}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (state.adminTopic === "fees") {
+        topicContent = `
+          <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Fee Management Ledger (Post-Month Policy — No Advance Fee)</h2>
+              <p class="text-xs text-slate-500">
+                Fee becomes due 30 days after the student's Join Date. Record Paid Date, Payment Mode (Cash/UPI/Bank), Late Days, Late Fee, and send WhatsApp Receipts or Reminders.
+              </p>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border border-slate-200">
+                <thead class="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th class="p-3">Student & Join Date</th>
+                    <th class="p-3">1-Month Due Date</th>
+                    <th class="p-3">Paid Date & Mode</th>
+                    <th class="p-3">Late Days & Late Fee</th>
+                    <th class="p-3">Status & Remarks</th>
+                    <th class="p-3">Save & WhatsApp / PDF</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${state.students.map(st => {
+                    const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
+                    const waMsgs = getStudentWhatsAppMessages(st);
+                    return `
+                      <tr>
+                        <td class="p-3">
+                          <div class="font-bold text-slate-900">${st.name} (${st.id})</div>
+                          <div class="text-[11px] text-slate-500">Joined: ${st.joinDate} • Base: Rs. ${st.feeAmount}</div>
+                        </td>
+                        <td class="p-3">
+                          <div class="font-bold text-slate-800">${cycle.dueDate}</div>
+                          <span class="text-[11px] ${cycle.monthCompleted ? "text-amber-700 font-semibold" : "text-slate-500"}">
+                            ${cycle.monthCompleted ? "Month Completed" : "Month Running"}
+                          </span>
+                        </td>
+                        <td class="p-3 space-y-1.5">
+                          <input id="feePaidDate_${st.id}" type="date" value="${st.paidDate || ""}" class="w-full px-2 py-1 border border-slate-300 rounded-lg" />
+                          <select id="feeMode_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg">
+                            <option value="Pending" ${st.paymentMode === "Pending" ? "selected" : ""}>Pending</option>
+                            <option value="UPI" ${st.paymentMode === "UPI" ? "selected" : ""}>UPI</option>
+                            <option value="Cash" ${st.paymentMode === "Cash" ? "selected" : ""}>Cash</option>
+                            <option value="Bank Transfer" ${st.paymentMode === "Bank Transfer" ? "selected" : ""}>Bank Transfer</option>
+                          </select>
+                        </td>
+                        <td class="p-3 space-y-1.5">
+                          <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-500 w-12">Days:</span>
+                            <input id="feeLateDays_${st.id}" type="number" value="${st.lateDays ?? cycle.lateDays}" class="w-20 px-2 py-1 border border-slate-300 rounded-lg" />
+                          </div>
+                          <div class="flex items-center gap-1">
+                            <span class="text-[11px] text-slate-500 w-12">Fee Rs:</span>
+                            <input id="feeLateFee_${st.id}" type="number" value="${st.lateFee ?? cycle.suggestedLateFee}" class="w-20 px-2 py-1 border border-slate-300 rounded-lg" />
+                          </div>
+                        </td>
+                        <td class="p-3 space-y-1.5">
+                          <select id="feeStatus_${st.id}" class="w-full px-2 py-1 border border-slate-300 rounded-lg font-bold">
+                            <option value="Running" ${st.feeStatus === "Running" ? "selected" : ""}>Running (No Advance)</option>
+                            <option value="Pending" ${st.feeStatus === "Pending" ? "selected" : ""}>Pending</option>
+                            <option value="Paid" ${st.feeStatus === "Paid" ? "selected" : ""}>Paid</option>
+                          </select>
+                          <input id="feeRemark_${st.id}" type="text" value="${st.feeRemark || ""}" placeholder="Fee remarks..." class="w-full px-2 py-1 border border-slate-300 rounded-lg" />
+                        </td>
+                        <td class="p-3 space-y-1.5">
+                          <button type="button" onclick="updateStudentFeeRecord('${st.id}')" class="w-full py-1.5 px-2.5 rounded-lg bg-indigo-600 text-white font-bold hover:bg-indigo-700">
+                            Save Fee
+                          </button>
+                          <div class="flex flex-wrap gap-1">
+                            <a href="${buildWhatsAppUrl(st.phone, waMsgs.receiptMsg)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-emerald-600 text-white font-bold hover:bg-emerald-700">
+                              WA Receipt
+                            </a>
+                            <a href="${buildWhatsAppUrl(st.phone, waMsgs.reminderMsg)}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 rounded bg-amber-500 text-slate-950 font-bold hover:bg-amber-400">
+                              WA Reminder
+                            </a>
+                            <button type="button" onclick="openFeeInvoiceModal('${st.id}')" class="px-2 py-1 rounded bg-slate-800 text-white font-bold hover:bg-slate-700">
+                              PDF Invoice
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join("")}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        topicContent = `
+          <div class="space-y-6">
+            <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Auto-Saved in Browser</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Data Backup, Export & Restore</h2>
+                  <p class="text-xs text-slate-500">All changes auto-save locally. Download a full JSON backup or Excel CSV sheet anytime, or restore from a previous JSON backup.</p>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-3">
+                <button type="button" onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
+                  Download Full Backup (.JSON)
+                </button>
+                <button type="button" onclick="exportStudentsCsv()" class="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-extrabold hover:bg-emerald-700">
+                  Export Students & Fees (.CSV)
+                </button>
+                <label class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-800 border border-slate-300 text-xs font-extrabold hover:bg-slate-200 cursor-pointer">
+                  Restore Backup (.JSON)
+                  <input type="file" accept=".json,application/json" onchange="restoreBackupFromJson(event)" class="hidden" />
+                </label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+                <h2 class="text-lg font-extrabold text-slate-900">Publish Notice</h2>
+                <form onsubmit="addNoticeItem(event)" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Notice Title</label>
+                    <input id="noticeTitle" type="text" required placeholder="e.g. Holiday or Weekly Test Schedule" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Target Audience</label>
+                    <select id="noticeAudience" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl">
+                      <option value="All Students & Parents">All Students & Parents</option>
+                      <option value="Class 1st–8th Batch">Class 1st–8th Batch</option>
+                      <option value="Entrance Exam Aspirants">Entrance Exam Aspirants</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Message</label>
+                    <textarea id="noticeMessage" rows="3" required placeholder="Write announcement details..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea>
+                  </div>
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
+                    Publish Notice
+                  </button>
+                </form>
+              </div>
+
+              <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
+                <h2 class="text-lg font-extrabold text-slate-900">Admin Security & PIN Settings</h2>
+                <form onsubmit="changeAdminPinDirectly(event)" class="space-y-3">
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Current Admin PIN</label>
+                    <input id="currentAdminPinInput" type="password" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">New Admin PIN</label>
+                    <input id="directNewAdminPinInput" type="password" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                  </div>
+                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
+                    Update Admin PIN
+                  </button>
+                </form>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+          <div class="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200 shadow-xs space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes Management</span>
+                <h1 class="text-2xl font-black text-slate-900">Admin Panel</h1>
+              </div>
+              <button onclick="state.isAdminAuthenticated = false; renderApp();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
+                Lock Admin Panel
+              </button>
+            </div>
+
+            <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+              ${topics.map(tp => {
+                const active = state.adminTopic === tp.id;
+                return `
+                  <button onclick="setAdminTopic('${tp.id}')" class="px-4 py-2.5 rounded-xl text-xs font-extrabold transition ${active ? "bg-indigo-600 text-white shadow-xs" : "bg-slate-100 text-slate-700 hover:bg-slate-200"}">
+                    ${tp.label}
+                  </button>
+                `;
+              }).join("")}
+            </div>
+          </div>
+
+          <div>${topicContent}</div>
+        </section>
+      `;
+    }
+
+    function renderFooter() {
+      const footerWa = buildWhatsAppUrl(
+        PORTAL_PHONE,
+        "Hello Shiv Classes (Bareilly), I visited your website and want to inquire about admissions."
+      );
+
+      return `
+        <footer class="bg-slate-950 text-slate-300 border-t border-slate-800 mt-14 no-print">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 py-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 text-xs sm:text-sm">
+            <div class="space-y-3">
+              <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-indigo-600 text-amber-300 font-black flex items-center justify-center">SC</div>
+                <span class="text-lg font-black text-white">SHIV CLASSES</span>
+              </div>
+              <p class="text-xs text-slate-400 leading-relaxed">
+                Dedicated Class 1st–8th Home Tuition & School Entrance Exam Coaching in Bareilly by <strong>Shivam Verma</strong>.
+              </p>
+            </div>
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Quick Links</h3>
+              <ul class="space-y-1.5 text-xs">
+                <li><button onclick="setView('home')" class="hover:text-white">Home</button></li>
+                <li><button onclick="setView('entrance')" class="hover:text-white">School Entrance Exams</button></li>
+                <li><button onclick="setView('demo')" class="hover:text-white">Book Free Demo Class</button></li>
+                <li><button onclick="setView('about')" class="hover:text-white">About & Author (Shivam Verma)</button></li>
+                <li><button onclick="setView('contact')" class="hover:text-white">Contact Us</button></li>
+                <li><button onclick="setView('student')" class="hover:text-white">Student Portal</button></li>
+                <li><button onclick="setView('admin')" class="hover:text-white">Admin Panel</button></li>
+              </ul>
+            </div>
+
+            <div class="space-y-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Contact Information</h3>
+              <ul class="space-y-1.5 text-xs">
+                <li>Call: <a href="tel:+${PORTAL_PHONE}" class="text-white font-bold hover:underline">${PORTAL_DISPLAY_PHONE}</a></li>
+                <li>WhatsApp: <a href="${footerWa}" target="_blank" rel="noopener noreferrer" class="text-emerald-400 font-bold hover:underline">${PORTAL_DISPLAY_PHONE}</a></li>
+                <li>Gmail: <a href="mailto:${PORTAL_CONTACT_EMAIL}" class="text-indigo-300 font-bold hover:underline">${PORTAL_CONTACT_EMAIL}</a></li>
+                <li><a href="${PORTAL_MAP_URL}" target="_blank" rel="noopener noreferrer" class="text-slate-300 hover:text-white hover:underline">${PORTAL_ADDRESS}</a></li>
+              </ul>
+            </div>
+
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-300">Instant Demo & Support</h3>
+              <p class="text-xs text-slate-400">Book a free demo or ask any academic question directly on WhatsApp.</p>
+              <a href="${footerWa}" target="_blank" rel="noopener noreferrer" class="inline-block px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs">
+                Chat on WhatsApp Now
+              </a>
+            </div>
+          </div>
+          <div class="border-t border-slate-800/80 py-4 text-center text-[11px] text-slate-500">
+            &copy; ${new Date().getFullYear()} Shiv Classes, Bareilly • Founded by Shivam Verma. All Rights Reserved.
+          </div>
+        </footer>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MAIN RENDER LOOP
+    // =========================================================================
+    function renderApp() {
+      savePortalData();
+      const root = document.getElementById("root");
+      if (!root) return;
+
+      let mainContent = "";
+      switch (state.activeView) {
+        case "entrance":
+          mainContent = renderEntranceExamsPage();
+          break;
+        case "demo":
+          mainContent = renderBookDemoPage();
+          break;
+        case "about":
+          mainContent = renderAboutPage();
+          break;
+        case "contact":
+          mainContent = renderContactPage();
+          break;
+        case "student":
+          mainContent = renderStudentPortalPage();
+          break;
+        case "admin":
+          mainContent = renderAdminPanelPage();
+          break;
+        case "home":
+        default:
+          mainContent = renderHomePage();
+          break;
+      }
+
+      root.innerHTML = `
+        <div class="min-h-screen flex flex-col">
+          ${renderNavbar()}
+          <main class="flex-1">${mainContent}</main>
+          ${renderFooter()}
+        </div>
+      `;
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadPortalData();
+      initEmailJsSafe();
+      renderApp();
+    });
+  </script>
+</body>
+</html>
