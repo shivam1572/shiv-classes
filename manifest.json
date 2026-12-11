@@ -21,5 +21,21 @@
       "sizes": "512x512",
       "type": "image/png"
     }
+  ],
+  "screenshots": [
+    {
+      "src": "screenshots/home.png",
+      "sizes": "1343x627",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Shiv Classes Home Page"
+    },
+    {
+      "src": "screenshots/login.png",
+      "sizes": "1363x631",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Shiv Classes Login Page"
+    }
   ]
 }
