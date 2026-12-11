@@ -219,6 +219,7 @@
   <!-- Toast Notification -->
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 no-print"></div>
 
+  <script src="extras.js"></script>
   <script src="learning.js"></script>
   <script>
     // =========================================================================
@@ -397,7 +398,7 @@
     function applyParsedPortalPayload(p) {
       p=clean(p); state.students=list(p.students); state.attendance=p.attendance||{}; state.weeklyTests=list(p.weeklyTests); state.omrMocks=list(p.omrMocks); state.notices=list(p.notices); state.signatureDataUrl=p.signatureDataUrl||'';
     }
-    function clearPrivate() { if(window.resetLearning) resetLearning(); listeners.forEach(([r,f])=>r.off('value',f)); listeners=[]; clearTimeout(idleTimer); role=null; state.isAdminAuthenticated=false; state.loggedInStudentId=null; state.students=[]; state.attendance={}; state.weeklyTests=[]; state.omrMocks=[]; state.signatureDataUrl=''; state.deletedStudentStack=[]; state.otpRequests=[]; state.editingStudentId=null; state.editingTestId=null; state.editingOmrId=null; document.getElementById('modalBody').replaceChildren(); document.getElementById('printOnlyArea').replaceChildren(); closeModal(); }
+    function clearPrivate() { if(window.resetLearning) resetLearning(); listeners.forEach(([r,f])=>r.off('value',f)); listeners=[]; clearTimeout(idleTimer); role=null; thoughtEdit=null; resetLearning(); state.isAdminAuthenticated=false; state.loggedInStudentId=null; state.students=[]; state.attendance={}; state.weeklyTests=[]; state.omrMocks=[]; state.signatureDataUrl=''; state.deletedStudentStack=[]; state.otpRequests=[]; state.editingStudentId=null; state.editingTestId=null; state.editingOmrId=null; document.getElementById('modalBody').replaceChildren(); document.getElementById('printOnlyArea').replaceChildren(); closeModal(); }
     function watch(path, fn) { const r=firebaseDb.ref(path); const f=s=>fn(s.val()); listeners.push([r,f]); r.on('value',f,()=>showToast('Database permission denied','error')); }
     function updateCloudStatusBadge(label) {state.cloudSyncStatus=label;}
     function adminActive() {return role==='admin' && !!auth.currentUser;}
@@ -405,7 +406,7 @@
       if(!adminActive()) return;
       const p=buildSerializablePayload(), views={};
       for(const st of p.students) { if(!/^SC[0-9]+$/.test(st.id)) throw Error('Invalid student ID'); const attendance={}; for(const [d,records] of Object.entries(p.attendance)) if(records[st.id]) attendance[d]={[st.id]:records[st.id]}; views[st.id]={students:[st],attendance,weeklyTests:p.weeklyTests.filter(t=>t.studentId===st.id),omrMocks:p.omrMocks.filter(t=>t.studentId===st.id)}; }
-      try { await firebaseDb.ref(ROOT).update({admin:p,views,public:{notices:p.notices}}); updateCloudStatusBadge('Saved'); if(manual) showToast('Saved securely','success'); }
+      try { await firebaseDb.ref(ROOT).update({admin:p,views,'public/notices':p.notices}); updateCloudStatusBadge('Saved'); if(manual) showToast('Saved securely','success'); }
       catch(e){updateCloudStatusBadge('Save failed');showToast('Save failed — check connection and rules','error');}
     }
     function pushFirebaseNode(){return pushPortalDataToCloud();}
@@ -419,6 +420,7 @@
       auth.onAuthStateChanged(async user=>{
         const g=++generation;clearPrivate();renderApp(true);
         watch(ROOT+'/public/notices',v=>{state.notices=list(clean(v));renderApp(true);});
+        watch(ROOT+'/public/thoughts',v=>{thoughts=list(v).filter(t=>t&&typeof t.text==='string'&&typeof t.author==='string'&&/^[a-zA-Z0-9-]+$/.test(t.id));renderApp(true);});
         if(!user)return;
         try {
           const token=await user.getIdTokenResult();if(g!==generation)return;
@@ -2198,6 +2200,7 @@
 
       return `
         <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-8 pb-12 space-y-10">
+          ${thoughtCard()}
           <!-- Hero Banner -->
           <div class="rounded-3xl bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 text-white p-7 sm:p-12 shadow-2xl border border-indigo-800/40 relative overflow-hidden">
             <div class="max-w-3xl space-y-5 relative z-10">
@@ -2296,7 +2299,7 @@
               </span>
             </div>
             <div class="space-y-3">
-              ${state.notices.map(n => `
+              ${[...state.notices].sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned)).map(n => `
                 <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
                   <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
                     <span class="text-sm font-bold text-slate-900">${n.title}</span>
@@ -2490,14 +2493,14 @@
       return `
         <section class="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
           <div class="bg-white rounded-3xl p-6 sm:p-10 border border-slate-200 shadow-xs space-y-6">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 border-b border-slate-100 pb-6">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center gap-5 bg-indigo-50 rounded-2xl p-5 border border-indigo-200">
               <div class="w-20 h-20 rounded-2xl bg-gradient-to-br from-indigo-600 to-slate-900 text-amber-300 font-black text-2xl flex items-center justify-center shadow-lg shrink-0">
-                SV
+                <img src="teacher-avatar.svg" alt="Illustrative teacher avatar" class="w-full h-full rounded-2xl" />
               </div>
               <div>
                 <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">About Institute & Author</span>
                 <h1 class="text-2xl sm:text-3xl font-black text-slate-900 mt-1">Shivam Verma</h1>
-                <p class="text-sm font-semibold text-slate-600">Founder & Lead Educator • Shiv Classes, Bareilly (U.P.)</p>
+                <p class="text-sm font-semibold text-slate-600">Founder & Educator • Learn with curiosity, confidence and clarity</p>
               </div>
             </div>
 
@@ -3587,13 +3590,13 @@
 
                 <div class="pt-3 border-t border-slate-100 space-y-2">
                   <div class="text-xs font-extrabold text-slate-600 uppercase">Published Notices (${state.notices.length})</div>
-                  ${state.notices.map(n => `
+                  ${state.notices.map((n,i) => `
                     <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
                       <div>
                         <div class="font-bold text-slate-900">${n.title} <span class="text-[11px] font-normal text-slate-500">(${n.date})</span></div>
                         <div class="text-slate-600 mt-0.5">${n.message}</div>
                       </div>
-                      <button type="button" onclick="deleteNoticeItem('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100 shrink-0">
+                      <button type="button" onclick="editNotice(${i})" class="text-indigo-700 font-bold">Edit</button><button type="button" onclick="pinNotice(${i})" class="text-indigo-700 font-bold">${n.pinned?"Unpin":"Pin"}</button><button type="button" onclick="deleteNoticeItem('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100 shrink-0">
                         Delete
                       </button>
                     </div>
@@ -3640,6 +3643,7 @@
             </div>
           </div>
 
+          ${state.adminTopic === "notices" ? thoughtManager() : ""}
           <div>${topicContent}</div>
         </section>
       `;
@@ -3716,7 +3720,7 @@
           mainContent = renderLearning();
           break;
         case "entrance":
-          mainContent = renderEntranceExamsPage();
+          mainContent = `<div class="max-w-5xl mx-auto p-4"><div class="bg-indigo-50 rounded-2xl p-4"><b>Entrance preparation: practice arithmetic, reasoning and language daily.</b> <button class="bg-indigo-600 text-white rounded-xl p-2" onclick="entrancePractice()">Practice quiz</button><p class="text-xs mt-2">Check current eligibility and dates in official notifications.</p></div></div>`+renderEntranceExamsPage();
           break;
         case "demo":
           mainContent = renderBookDemoPage();
@@ -3728,7 +3732,7 @@
           mainContent = renderContactPage();
           break;
         case "student":
-          mainContent = renderStudentPortalPage();
+          mainContent = renderStudentPortalPage()+(role==='student'?`<div class="max-w-5xl mx-auto p-4"><button class="bg-indigo-600 text-white rounded-xl p-3" onclick="setView('learning')">Daily learning challenge & rewards</button></div>`:"");
           break;
         case "admin":
           mainContent = renderAdminPanelPage();
