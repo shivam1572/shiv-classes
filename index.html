@@ -430,7 +430,15 @@
             const snap=await firebaseDb.ref(ROOT+'/accounts/'+user.uid).once('value');if(g!==generation)return;const id=snap.val();if(typeof id!=='string'||!/^SC[0-9]+$/.test(id))throw Error('Account not assigned');
             const rec=await firebaseDb.ref(ROOT+'/views/'+id).once('value');if(g!==generation)return;if(!rec.exists())throw Error('No student record');const notices=state.notices;applyParsedPortalPayload(rec.val());state.notices=notices;role='student';state.loggedInStudentId=id;state.activeView='student';watch(ROOT+'/views/'+id,v=>{if(g!==generation)return;if(!v){signOutSecure();return;}const notices=state.notices;applyParsedPortalPayload(v);state.notices=notices;renderApp(true);});
           }resetIdle();renderApp(true);
-        }catch(e){if(g===generation){await signOutSecure();showToast('Access denied or account not assigned','error');}}
+        
+}catch(e){
+  console.error('Shiv Classes Login Error:', e.code || e.name, e.message);
+  if(g===generation){
+    await signOutSecure();
+    showToast('Access denied or account not assigned','error');
+  }
+}
+
       });
       ['pointerdown','keydown'].forEach(e=>window.addEventListener(e,resetIdle));
     }
