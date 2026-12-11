@@ -4,14 +4,16 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shiv Classes — Bareilly Academic & Entrance Portal</title>
-<link rel="manifest" href="/shiv-classes/manifest.json" />
-<meta name="theme-color" content="#4F46E5" />
+  <link rel="manifest" href="/shiv-classes/manifest.json" />
+  <meta name="theme-color" content="#4F46E5" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%234f46e5'/%3E%3Cstop offset='100%25' stop-color='%230f172a'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fcd34d'%3ESC%3C/text%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e1b4b'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fcd34d'%3ESC%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -225,10 +227,10 @@
     const EMAILJS_SERVICE_ID = "service_uit73cq";
     const EMAILJS_TEMPLATE_ID = "template_edn2fur";
 
-    const SUPABASE_URL = "https://lnvdickuxmcvqvoiqqeg.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_G8kE1BO80AJ9z9iXaoD8Fw_r8T7jAk_";
-    const SUPABASE_TABLE_ENDPOINT = `${SUPABASE_URL}/rest/v1/shiv_classes_state`;
-    const SUPABASE_ROW_ID = "main_portal";
+    const FIREBASE_CONFIG = {
+      databaseURL: "https://shiv-classes-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+    const FIREBASE_ROOT_PATH = "shiv_classes";
 
     const ADMIN_EMAIL_DEFAULT = "shivamrajpu1572@gmail.com";
     const PORTAL_CONTACT_EMAIL = "shivclassesedu@gmail.com";
@@ -374,7 +376,7 @@
       editingTestId: null,
       editingOmrId: null,
       signatureDataUrl: "",
-      cloudSyncStatus: "Synced",
+      cloudSyncStatus: "Connecting...",
       lastUpdatedAt: "2026-12-10T12:04:07.879Z",
       attendanceDate: new Date().toISOString().slice(0, 10),
       students: [
@@ -653,8 +655,45 @@
     };
 
     // =========================================================================
-    // 2. CLOUD AUTO-SYNC, LOCAL PERSISTENCE & ACADEMIC CALCULATIONS
+    // 2. GOOGLE FIREBASE REALTIME DATABASE AUTO-SYNC & LOCAL CACHE
     // =========================================================================
+    let firebaseDb = null;
+    let firebaseListenersAttached = false;
+    let isRemoteHydrating = false;
+
+    function initFirebaseRealtimeDb() {
+      try {
+        if (!window.firebase) {
+          updateCloudStatusBadge("Local Mode");
+          return null;
+        }
+        if (!firebase.apps.length) {
+          firebase.initializeApp(FIREBASE_CONFIG);
+        }
+        firebaseDb = firebase.database();
+        return firebaseDb;
+      } catch (err) {
+        console.warn("Firebase init error:", err);
+        updateCloudStatusBadge("Local Mode");
+        return null;
+      }
+    }
+
+    function updateCloudStatusBadge(label) {
+      state.cloudSyncStatus = label;
+      const badge = document.getElementById("cloudStatusBadge");
+      if (badge) badge.textContent = `Cloud: ${label}`;
+      const homeBadge = document.getElementById("homeLiveSyncBadge");
+      if (homeBadge) homeBadge.textContent = label === "Firebase Live" ? "Live Real-Time Sync" : label;
+    }
+
+    function normalizeFirebaseList(rawVal) {
+      if (!rawVal) return [];
+      if (Array.isArray(rawVal)) return rawVal.filter(Boolean);
+      if (typeof rawVal === "object") return Object.values(rawVal).filter(Boolean);
+      return [];
+    }
+
     function buildSerializablePayload() {
       return {
         updatedAt: state.lastUpdatedAt,
@@ -689,83 +728,224 @@
       return true;
     }
 
-    let _cloudPushTimer = null;
-    async function pushPortalDataToCloud(manual = false) {
-      try {
-        state.cloudSyncStatus = "Syncing...";
-        const badge = document.getElementById("cloudStatusBadge");
-        if (badge) badge.textContent = "Cloud: Syncing...";
+    function buildFirebaseStructuredPaths() {
+      const studentsMap = {};
+      state.students.forEach(st => {
+        if (st && st.id) studentsMap[st.id] = st;
+      });
+      const noticesMap = {};
+      state.notices.forEach(n => {
+        if (n && n.id) noticesMap[n.id] = n;
+      });
+      const testsMap = {};
+      state.weeklyTests.forEach(t => {
+        if (t && t.id) testsMap[t.id] = t;
+      });
+      const omrMap = {};
+      state.omrMocks.forEach(o => {
+        if (o && o.id) omrMap[o.id] = o;
+      });
+      const otpMap = {};
+      state.otpRequests.forEach(r => {
+        if (r && r.studentId) otpMap[r.studentId] = r;
+      });
 
-        const res = await fetch(`${SUPABASE_TABLE_ENDPOINT}?on_conflict=id`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "apikey": SUPABASE_ANON_KEY,
-            "Authorization": `Bearer ${SUPABASE_ANON_KEY}`,
-            "Prefer": "resolution=merge-duplicates,return=minimal"
-          },
-          body: JSON.stringify({
-            id: SUPABASE_ROW_ID,
-            payload: buildSerializablePayload(),
-            updated_at: state.lastUpdatedAt || new Date().toISOString()
-          })
-        });
-        if (res.ok) {
-          state.cloudSyncStatus = "Supabase Live";
-          if (badge) badge.textContent = "Cloud: Supabase Live";
-          if (manual) showToast("All portal data synced to Supabase Cloud across all devices!", "success");
-        } else {
-          state.cloudSyncStatus = "Local Saved";
-          if (badge) badge.textContent = "Cloud: Check SQL Table";
-          if (manual) showToast("Supabase sync pending — verify SQL table 'shiv_classes_state' is created.", "error");
+      return {
+        students: studentsMap,
+        notices: noticesMap,
+        attendance: state.attendance || {},
+        weeklyTests: testsMap,
+        omrMocks: omrMap,
+        otpRequests: otpMap,
+        settings: {
+          adminPin: state.adminPin || "2435",
+          signatureDataUrl: state.signatureDataUrl || "",
+          updatedAt: state.lastUpdatedAt || new Date().toISOString()
         }
+      };
+    }
+
+    async function pushFirebaseNode(subPath, dataObj, manualToastMsg = "") {
+      const db = firebaseDb || initFirebaseRealtimeDb();
+      const nowIso = new Date().toISOString();
+      state.lastUpdatedAt = nowIso;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+
+      if (!db) return;
+      try {
+        updateCloudStatusBadge("Syncing...");
+        await db.ref(`${FIREBASE_ROOT_PATH}/${subPath}`).set(dataObj);
+        await db.ref(`${FIREBASE_ROOT_PATH}/settings/updatedAt`).set(nowIso);
+        updateCloudStatusBadge("Firebase Live");
+        if (manualToastMsg) showToast(manualToastMsg, "success");
       } catch (err) {
-        state.cloudSyncStatus = "Local Saved";
-        const badge = document.getElementById("cloudStatusBadge");
-        if (badge) badge.textContent = "Cloud: Local Saved";
+        console.error("Firebase node write failed:", err);
+        updateCloudStatusBadge("Local Saved");
+        showToast("Firebase write blocked or offline. Check RTDB rules.", "error");
       }
     }
 
-    async function pullPortalDataFromCloud(manual = false) {
+    async function pushPortalDataToCloud(manual = false) {
+      const db = firebaseDb || initFirebaseRealtimeDb();
+      const nowIso = new Date().toISOString();
+      state.lastUpdatedAt = nowIso;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+
+      if (!db) {
+        if (manual) showToast("Firebase SDK offline — saved locally in browser.", "info");
+        return;
+      }
       try {
-        const res = await fetch(
-          `${SUPABASE_TABLE_ENDPOINT}?id=eq.${SUPABASE_ROW_ID}&select=payload,updated_at`,
-          {
-            headers: {
-              "apikey": SUPABASE_ANON_KEY,
-              "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
-            },
-            cache: "no-store"
-          }
-        );
-        if (!res.ok) {
+        updateCloudStatusBadge("Syncing...");
+        const structured = buildFirebaseStructuredPaths();
+        await db.ref(FIREBASE_ROOT_PATH).set(structured);
+        updateCloudStatusBadge("Firebase Live");
+        if (manual) showToast("All nodes synced live to Google Firebase!", "success");
+      } catch (err) {
+        console.error("Firebase full sync error:", err);
+        updateCloudStatusBadge("Local Saved");
+        if (manual) showToast("Firebase sync failed. Verify Realtime Database rules allow write.", "error");
+      }
+    }
+
+    function attachFirebaseRealtimeListeners() {
+      const db = firebaseDb || initFirebaseRealtimeDb();
+      if (!db || firebaseListenersAttached) return;
+      firebaseListenersAttached = true;
+
+      const rootRef = db.ref(FIREBASE_ROOT_PATH);
+
+      // Connection state monitor
+      db.ref(".info/connected").on("value", snap => {
+        if (snap.val() === true) {
+          updateCloudStatusBadge("Firebase Live");
+        } else {
+          updateCloudStatusBadge("Reconnecting...");
+        }
+      });
+
+      // Seed database on first-ever run if empty
+      rootRef.once("value").then(async snap => {
+        if (!snap.exists()) {
+          await pushPortalDataToCloud(false);
+        }
+      }).catch(err => console.warn("Initial Firebase seed check:", err));
+
+      // 1. Live Notices Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/notices`).on("value", snap => {
+        if (!snap.exists()) return;
+        const list = normalizeFirebaseList(snap.val());
+        list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
+        state.notices = list;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 2. Live Students Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/students`).on("value", snap => {
+        if (!snap.exists()) return;
+        const list = normalizeFirebaseList(snap.val()).map(st => ({
+          board: "CBSE",
+          subjects: ["All Subjects"],
+          ...st,
+          lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
+        }));
+        list.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
+        state.students = list;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 3. Live Attendance Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/attendance`).on("value", snap => {
+        if (!snap.exists()) return;
+        state.attendance = snap.val() || {};
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 4. Live Weekly Tests Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/weeklyTests`).on("value", snap => {
+        if (!snap.exists()) {
+          state.weeklyTests = [];
+        } else {
+          const list = normalizeFirebaseList(snap.val());
+          list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+          state.weeklyTests = list;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 5. Live Entrance OMR Mocks Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/omrMocks`).on("value", snap => {
+        if (!snap.exists()) {
+          state.omrMocks = [];
+        } else {
+          const list = normalizeFirebaseList(snap.val());
+          list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+          state.omrMocks = list;
+        }
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 6. Live Student WhatsApp OTP Requests Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/otpRequests`).on("value", snap => {
+        state.otpRequests = snap.exists() ? normalizeFirebaseList(snap.val()) : [];
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+
+      // 7. Live Admin Settings & Digital Signature Listener
+      db.ref(`${FIREBASE_ROOT_PATH}/settings`).on("value", snap => {
+        if (!snap.exists()) return;
+        const cfg = snap.val() || {};
+        if (cfg.adminPin) state.adminPin = String(cfg.adminPin);
+        if (typeof cfg.signatureDataUrl === "string") state.signatureDataUrl = cfg.signatureDataUrl;
+        if (cfg.updatedAt) state.lastUpdatedAt = cfg.updatedAt;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        if (!isRemoteHydrating) renderApp(true);
+      });
+    }
+
+    async function pullPortalDataFromCloud(manual = false) {
+      const db = firebaseDb || initFirebaseRealtimeDb();
+      if (!db) return;
+      try {
+        const snap = await db.ref(FIREBASE_ROOT_PATH).once("value");
+        if (!snap.exists()) {
           await pushPortalDataToCloud(false);
           return;
         }
-        const rows = await res.json();
-        const row = Array.isArray(rows) ? rows[0] : null;
-        const remote = row?.payload;
-        if (remote && Array.isArray(remote.students) && remote.students.length > 0) {
-          const remoteTime = new Date(remote.updatedAt || row.updated_at || 0).getTime();
-          const localTime = new Date(state.lastUpdatedAt || 0).getTime();
-          if (remoteTime > localTime || manual) {
-            applyParsedPortalPayload(remote);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-            state.cloudSyncStatus = "Supabase Live";
-            renderApp(true);
-            if (manual) showToast("Latest data pulled from Supabase Cloud!", "success");
-          } else if (localTime > remoteTime) {
-            await pushPortalDataToCloud(false);
-          } else {
-            state.cloudSyncStatus = "Supabase Live";
-            const badge = document.getElementById("cloudStatusBadge");
-            if (badge) badge.textContent = "Cloud: Supabase Live";
-          }
-        } else {
-          await pushPortalDataToCloud(false);
+        const remote = snap.val();
+        isRemoteHydrating = true;
+        if (remote.students) {
+          state.students = normalizeFirebaseList(remote.students).map(st => ({
+            board: "CBSE",
+            subjects: ["All Subjects"],
+            ...st,
+            lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
+          }));
         }
+        if (remote.notices) state.notices = normalizeFirebaseList(remote.notices);
+        if (remote.attendance) state.attendance = remote.attendance;
+        if (remote.weeklyTests) state.weeklyTests = normalizeFirebaseList(remote.weeklyTests);
+        if (remote.omrMocks) state.omrMocks = normalizeFirebaseList(remote.omrMocks);
+        if (remote.otpRequests) state.otpRequests = normalizeFirebaseList(remote.otpRequests);
+        if (remote.settings) {
+          if (remote.settings.adminPin) state.adminPin = String(remote.settings.adminPin);
+          if (typeof remote.settings.signatureDataUrl === "string") state.signatureDataUrl = remote.settings.signatureDataUrl;
+          if (remote.settings.updatedAt) state.lastUpdatedAt = remote.settings.updatedAt;
+        }
+        isRemoteHydrating = false;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
+        updateCloudStatusBadge("Firebase Live");
+        renderApp(true);
+        if (manual) showToast("Latest live data refreshed from Google Firebase!", "success");
       } catch (err) {
-        console.warn("Supabase cloud fetch skipped:", err);
+        isRemoteHydrating = false;
+        console.warn("Firebase manual pull skipped:", err);
       }
     }
 
@@ -777,10 +957,7 @@
         const payload = buildSerializablePayload();
         localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
         if (!skipCloud) {
-          clearTimeout(_cloudPushTimer);
-          _cloudPushTimer = setTimeout(() => {
-            pushPortalDataToCloud(false);
-          }, 500);
+          pushPortalDataToCloud(false);
         }
       } catch (err) {
         console.warn("LocalStorage save skipped:", err);
@@ -864,7 +1041,7 @@
           parsed.updatedAt = new Date().toISOString();
           applyParsedPortalPayload(parsed);
           savePortalData(false);
-          showToast(`Backup restored (${state.students.length} students loaded & synced to Cloud)!`, "success");
+          showToast(`Backup restored (${state.students.length} students loaded & synced to Firebase)!`, "success");
           renderApp();
         } catch (err) {
           showToast("Could not read JSON backup file.", "error");
@@ -1193,8 +1370,8 @@
         };
         if (existingIdx >= 0) state.otpRequests[existingIdx] = entry;
         else state.otpRequests.unshift(entry);
-        savePortalData(false);
-        showToast("WhatsApp OTP generated & sent to Admin Panel! Ask Admin on WhatsApp below.", "success");
+        pushFirebaseNode(`otpRequests/${found.id}`, entry);
+        showToast("WhatsApp OTP generated & sent live to Admin Panel!", "success");
       }
       renderApp(true);
     }
@@ -1217,8 +1394,10 @@
         state.otpRequests = state.otpRequests.filter(r => r.studentId !== st.id);
         state.generatedStudentOtp = null;
         state.showForgotBox = false;
-        showToast("Password updated & synced to Cloud! Please sign in now.", "success");
-        renderApp();
+        pushFirebaseNode(`students/${st.id}/password`, newPass);
+        pushFirebaseNode(`otpRequests/${st.id}`, null);
+        showToast("Password updated & synced live to Firebase! Please sign in now.", "success");
+        renderApp(true);
       }
     }
 
@@ -1282,12 +1461,13 @@
       state.generatedAdminOtp = null;
       state.showAdminForgot = false;
       state.isAdminAuthenticated = true;
-      showToast("Admin PIN updated and unlocked!", "success");
-      renderApp();
+      pushFirebaseNode("settings/adminPin", newPin);
+      showToast("Admin PIN updated live in Firebase and unlocked!", "success");
+      renderApp(true);
     }
 
     // =========================================================================
-    // 4. ADMIN CRUD OPERATIONS (STUDENTS, UNDO, TESTS, OMR, FEES)
+    // 4. ADMIN CRUD OPERATIONS (STUDENTS, UNDO, TESTS, OMR, FEES, NOTICES)
     // =========================================================================
     function setAdminTopic(topic) {
       state.adminTopic = topic;
@@ -1360,13 +1540,14 @@
           st.feeAmount = feeAmount;
           const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
           st.lateDays = cycle.lateDays;
+          pushFirebaseNode(`students/${st.id}`, st);
         }
         state.editingStudentId = null;
-        showToast(`Updated details for ${name} & synced to Cloud.`, "success");
+        showToast(`Updated details for ${name} & synced live to Firebase.`, "success");
       } else {
         const newId = generateNextStudentId();
         const cycle = calculatePostMonthFeeCycle(joinDate, "", "Running");
-        state.students.unshift({
+        const newStudentObj = {
           id: newId,
           name,
           fatherName,
@@ -1386,10 +1567,12 @@
           lateDays: cycle.lateDays,
           feeStatus: cycle.autoStatus,
           feeRemark: cycle.monthCompleted ? "1 month completed; fee pending" : "Current month running (No advance fee)"
-        });
-        showToast(`Enrolled ${name} (${board}) with Auto ID ${newId} & synced to Cloud.`, "success");
+        };
+        state.students.unshift(newStudentObj);
+        pushFirebaseNode(`students/${newId}`, newStudentObj);
+        showToast(`Enrolled ${name} (${board}) with Auto ID ${newId} & synced live.`, "success");
       }
-      renderApp();
+      renderApp(true);
     }
 
     function startEditStudent(studentId) {
@@ -1410,8 +1593,9 @@
       const [removed] = state.students.splice(idx, 1);
       state.deletedStudentStack.unshift({ student: removed, index: idx });
       if (state.deletedStudentStack.length > 10) state.deletedStudentStack.pop();
-      showToast(`Deleted ${removed.name} (${removed.id}). Click 'Undo Delete' anytime to restore!`, "info");
-      renderApp();
+      pushFirebaseNode(`students/${removed.id}`, null);
+      showToast(`Deleted ${removed.name} (${removed.id}) from Firebase. Click 'Undo Delete' to restore!`, "info");
+      renderApp(true);
     }
 
     function undoLastStudentDelete() {
@@ -1422,8 +1606,9 @@
       const last = state.deletedStudentStack.shift();
       const insertAt = Math.min(last.index, state.students.length);
       state.students.splice(insertAt, 0, last.student);
-      showToast(`Restored ${last.student.name} (${last.student.id}) back to directory!`, "success");
-      renderApp();
+      pushFirebaseNode(`students/${last.student.id}`, last.student);
+      showToast(`Restored ${last.student.name} (${last.student.id}) back to Firebase!`, "success");
+      renderApp(true);
     }
 
     function changeAttendanceDate(newDate) {
@@ -1445,8 +1630,9 @@
           };
         }
       });
-      showToast(`Attendance saved & synced to Cloud for ${dateStr}.`, "success");
-      renderApp();
+      pushFirebaseNode(`attendance/${dateStr}`, state.attendance[dateStr]);
+      showToast(`Attendance saved & synced live to Firebase for ${dateStr}.`, "success");
+      renderApp(true);
     }
 
     function previewWeeklyTestAutoCalc() {
@@ -1497,11 +1683,12 @@
           existing.percentage = evalRes.percentage;
           existing.result = evalRes.result;
           existing.remark = customRemark || evalRes.remark;
+          pushFirebaseNode(`weeklyTests/${existing.id}`, existing);
         }
         state.editingTestId = null;
-        showToast(`Weekly test updated (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+        showToast(`Weekly test updated live (${evalRes.percentage}% - ${evalRes.result}).`, "success");
       } else {
-        state.weeklyTests.unshift({
+        const newTestObj = {
           id: "WT" + Date.now().toString().slice(-4),
           studentId,
           date,
@@ -1512,10 +1699,12 @@
           percentage: evalRes.percentage,
           result: evalRes.result,
           remark: customRemark || evalRes.remark
-        });
-        showToast(`Weekly test saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+        };
+        state.weeklyTests.unshift(newTestObj);
+        pushFirebaseNode(`weeklyTests/${newTestObj.id}`, newTestObj);
+        showToast(`Weekly test saved live (${evalRes.percentage}% - ${evalRes.result}).`, "success");
       }
-      renderApp();
+      renderApp(true);
     }
 
     function startEditWeeklyTest(testId) {
@@ -1533,8 +1722,9 @@
     function deleteWeeklyTest(testId) {
       state.weeklyTests = state.weeklyTests.filter(t => t.id !== testId);
       if (state.editingTestId === testId) state.editingTestId = null;
-      showToast("Weekly test entry deleted.", "info");
-      renderApp();
+      pushFirebaseNode(`weeklyTests/${testId}`, null);
+      showToast("Weekly test entry deleted from Firebase.", "info");
+      renderApp(true);
     }
 
     function previewOmrAutoCalc() {
@@ -1585,11 +1775,12 @@
           existing.percentage = evalRes.percentage;
           existing.result = evalRes.result;
           existing.remark = customRemark || evalRes.remark;
+          pushFirebaseNode(`omrMocks/${existing.id}`, existing);
         }
         state.editingOmrId = null;
-        showToast(`Entrance OMR score updated (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+        showToast(`Entrance OMR score updated live (${evalRes.percentage}% - ${evalRes.result}).`, "success");
       } else {
-        state.omrMocks.unshift({
+        const newOmrObj = {
           id: "OMR" + Date.now().toString().slice(-4),
           studentId,
           date,
@@ -1600,10 +1791,12 @@
           percentage: evalRes.percentage,
           result: evalRes.result,
           remark: customRemark || evalRes.remark
-        });
-        showToast(`Entrance OMR score saved (${evalRes.percentage}% - ${evalRes.result}).`, "success");
+        };
+        state.omrMocks.unshift(newOmrObj);
+        pushFirebaseNode(`omrMocks/${newOmrObj.id}`, newOmrObj);
+        showToast(`Entrance OMR score saved live (${evalRes.percentage}% - ${evalRes.result}).`, "success");
       }
-      renderApp();
+      renderApp(true);
     }
 
     function startEditOmrMock(omrId) {
@@ -1621,8 +1814,9 @@
     function deleteOmrMock(omrId) {
       state.omrMocks = state.omrMocks.filter(o => o.id !== omrId);
       if (state.editingOmrId === omrId) state.editingOmrId = null;
-      showToast("Entrance OMR record deleted.", "info");
-      renderApp();
+      pushFirebaseNode(`omrMocks/${omrId}`, null);
+      showToast("Entrance OMR record deleted from Firebase.", "info");
+      renderApp(true);
     }
 
     function onFeePaidDateChange(studentId) {
@@ -1656,8 +1850,9 @@
       st.lateDays = cycle.lateDays;
       st.feeStatus = feeStatus;
       st.feeRemark = feeRemark;
-      showToast(`Fee updated for ${st.name} (${cycle.lateDays} late days counted) & synced to Cloud.`, "success");
-      renderApp();
+      pushFirebaseNode(`students/${st.id}`, st);
+      showToast(`Fee updated for ${st.name} (${cycle.lateDays} late days counted) & synced live.`, "success");
+      renderApp(true);
     }
 
     function addNoticeItem(e) {
@@ -1666,15 +1861,24 @@
       const audience = document.getElementById("noticeAudience").value;
       const message = document.getElementById("noticeMessage").value.trim();
       if (!title || !message) return;
-      state.notices.unshift({
-        id: "N" + Date.now().toString().slice(-3),
+      const newNotice = {
+        id: "N" + Date.now().toString().slice(-4),
         title,
         date: new Date().toISOString().slice(0, 10),
         audience,
         message
-      });
-      showToast("Notice published & synced to Cloud.", "success");
-      renderApp();
+      };
+      state.notices.unshift(newNotice);
+      pushFirebaseNode(`notices/${newNotice.id}`, newNotice);
+      showToast("Notice published & synced live across all devices!", "success");
+      renderApp(true);
+    }
+
+    function deleteNoticeItem(noticeId) {
+      state.notices = state.notices.filter(n => n.id !== noticeId);
+      pushFirebaseNode(`notices/${noticeId}`, null);
+      showToast("Notice deleted live from website.", "info");
+      renderApp(true);
     }
 
     function changeAdminPinDirectly(e) {
@@ -1690,8 +1894,9 @@
         return;
       }
       state.adminPin = next;
-      showToast("Admin PIN updated.", "success");
-      renderApp();
+      pushFirebaseNode("settings/adminPin", next);
+      showToast("Admin PIN updated live in Firebase.", "success");
+      renderApp(true);
     }
 
     // =========================================================================
@@ -1756,8 +1961,8 @@
       const canvas = document.getElementById("adminSigCanvas");
       if (!canvas) return;
       state.signatureDataUrl = canvas.toDataURL("image/png");
-      savePortalData(false);
-      showToast("Digital signature saved & synced to Cloud for all receipts & report cards!", "success");
+      pushFirebaseNode("settings/signatureDataUrl", state.signatureDataUrl);
+      showToast("Digital signature saved & synced live to Firebase!", "success");
       renderApp(true);
     }
 
@@ -1794,8 +1999,8 @@
           }
           ctx.putImageData(imgData, 0, 0);
           state.signatureDataUrl = off.toDataURL("image/png");
-          savePortalData(false);
-          showToast("Signature photo uploaded in Red Pen ink & synced to Cloud!", "success");
+          pushFirebaseNode("settings/signatureDataUrl", state.signatureDataUrl);
+          showToast("Signature photo uploaded in Red Pen ink & synced live!", "success");
           renderApp(true);
         };
         img.src = e.target.result;
@@ -1805,7 +2010,7 @@
 
     function removeSavedSignature() {
       state.signatureDataUrl = "";
-      savePortalData(false);
+      pushFirebaseNode("settings/signatureDataUrl", "");
       showToast("Signature reset to default red pen signature.", "info");
       renderApp(true);
     }
@@ -2820,7 +3025,10 @@
           <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
             <div class="flex items-center justify-between">
               <h3 class="text-lg font-extrabold text-slate-900">Latest Announcements & Batch Notices</h3>
-              <span class="text-xs font-bold text-indigo-600">Updated Live</span>
+              <span id="homeLiveSyncBadge" class="inline-flex items-center gap-1.5 text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1 rounded-full">
+                <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+                ${state.cloudSyncStatus === "Firebase Live" ? "Live Real-Time Sync" : state.cloudSyncStatus}
+              </span>
             </div>
             <div class="space-y-3">
               ${state.notices.map(n => `
@@ -3689,7 +3897,7 @@
                         </button>`
                       : ""
                   }
-                  <span class="text-xs text-slate-500">Auto-synced across devices</span>
+                  <span class="text-xs text-slate-500">Live synced via Firebase</span>
                 </div>
               </div>
 
@@ -4190,17 +4398,17 @@
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Cross-Device Cloud Sync Active</span>
-                  <h2 class="text-lg font-extrabold text-slate-900">Cloud Sync, Data Backup, Export & Restore</h2>
-                  <p class="text-xs text-slate-500">Every save automatically syncs to Cloud so changes on your phone appear on other phones and laptops. You can also force-sync or download backups below.</p>
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-600">Google Firebase Real-Time Sync Active</span>
+                  <h2 class="text-lg font-extrabold text-slate-900">Real-Time Cloud Sync, Data Backup, Export & Restore</h2>
+                  <p class="text-xs text-slate-500">Every notice or student update pushes immediately to Google Firebase Realtime Database and streams live to all connected devices without refresh.</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-3">
                 <button type="button" onclick="pushPortalDataToCloud(true)" class="px-4 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-extrabold hover:bg-sky-700">
-                  Sync Now to Cloud
+                  Sync Now to Firebase
                 </button>
                 <button type="button" onclick="pullPortalDataFromCloud(true)" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-extrabold hover:bg-slate-700">
-                  Refresh from Cloud
+                  Refresh from Firebase
                 </button>
                 <button type="button" onclick="exportBackupJson()" class="px-4 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
                   Download Full Backup (.JSON)
@@ -4217,7 +4425,7 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-                <h2 class="text-lg font-extrabold text-slate-900">Publish Notice</h2>
+                <h2 class="text-lg font-extrabold text-slate-900">Publish Live Notice</h2>
                 <form onsubmit="addNoticeItem(event)" class="space-y-3">
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Notice Title</label>
@@ -4236,9 +4444,24 @@
                     <textarea id="noticeMessage" rows="3" required placeholder="Write announcement details..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl"></textarea>
                   </div>
                   <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700">
-                    Publish Notice
+                    Publish Notice Live
                   </button>
                 </form>
+
+                <div class="pt-3 border-t border-slate-100 space-y-2">
+                  <div class="text-xs font-extrabold text-slate-600 uppercase">Published Notices (${state.notices.length})</div>
+                  ${state.notices.map(n => `
+                    <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-bold text-slate-900">${n.title} <span class="text-[11px] font-normal text-slate-500">(${n.date})</span></div>
+                        <div class="text-slate-600 mt-0.5">${n.message}</div>
+                      </div>
+                      <button type="button" onclick="deleteNoticeItem('${n.id}')" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-bold hover:bg-rose-100 shrink-0">
+                        Delete
+                      </button>
+                    </div>
+                  `).join("")}
+                </div>
               </div>
 
               <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
@@ -4407,18 +4630,21 @@
       initThemeMode();
       loadPortalData();
       initEmailJsSafe();
+      initFirebaseRealtimeDb();
       renderApp(true);
-      pullPortalDataFromCloud(false);
+      attachFirebaseRealtimeListeners();
     });
 
     window.addEventListener("focus", () => {
-      pullPortalDataFromCloud(false);
+      if (!firebaseListenersAttached) {
+        attachFirebaseRealtimeListeners();
+      }
     });
   </script>
 </body>
-  
+
 <script>
-if ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.protocol === "http:")) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register(
       "/shiv-classes/sw.js"
