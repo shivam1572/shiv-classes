@@ -10,10 +10,10 @@
   <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231e1b4b'/%3E%3Ctext x='50%25' y='53%25' dominant-baseline='middle' text-anchor='middle' font-family='Inter,Arial,sans-serif' font-weight='900' font-size='28' fill='%23fcd34d'%3ESC%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <style>
     body {
       font-family: 'Inter', sans-serif;
@@ -223,16 +223,10 @@
     // =========================================================================
     // 1. CONFIGURATION & INITIAL DATA
     // =========================================================================
-    const EMAILJS_PUBLIC_KEY = "DX3Q2KW0IetYlB1tl";
-    const EMAILJS_SERVICE_ID = "service_uit73cq";
-    const EMAILJS_TEMPLATE_ID = "template_edn2fur";
 
-    const FIREBASE_CONFIG = {
-      databaseURL: "https://shiv-classes-default-rtdb.asia-southeast1.firebasedatabase.app"
-    };
-    const FIREBASE_ROOT_PATH = "shiv_classes";
+    const FIREBASE_CONFIG = {"apiKey": "AIzaSyBE9pLOjwA1y1AK073fHE1j-YkFk2a-X3A", "authDomain": "shiv-classes.firebaseapp.com", "databaseURL": "https://shiv-classes-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "shiv-classes", "storageBucket": "shiv-classes.firebasestorage.app", "messagingSenderId": "399686819444", "appId": "1:399686819444:web:4c91390495658cd7987b21"};
+    
 
-    const ADMIN_EMAIL_DEFAULT = "shivamrajpu1572@gmail.com";
     const PORTAL_CONTACT_EMAIL = "shivclassesedu@gmail.com";
     const PORTAL_ADDRESS = "Shiv Nagar Colony, Bareilly, Uttar Pradesh";
     const PORTAL_MAP_URL = "https://maps.app.goo.gl/ZtJDEbrTNPdJ5f2M9";
@@ -364,12 +358,9 @@
       loggedInStudentId: null,
       showForgotBox: false,
       recoveryChannel: "email",
-      generatedStudentOtp: null,
       recoveryStudentId: "",
       isAdminAuthenticated: false,
-      adminPin: "2435",
       showAdminForgot: false,
-      generatedAdminOtp: null,
       adminTopic: "students",
       editingStudentId: null,
       deletedStudentStack: [],
@@ -379,609 +370,69 @@
       cloudSyncStatus: "Connecting...",
       lastUpdatedAt: "2026-12-10T12:04:07.879Z",
       attendanceDate: new Date().toISOString().slice(0, 10),
-      students: [
-        {
-          id: "SC1011",
-          name: "Divyanshu Singh",
-          fatherName: "Dinesh Kumar",
-          board: "CBSE",
-          className: "Class 3rd",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "9412668017",
-          email: "dkglko18@gmail.com",
-          adminPin: "8274",
-          password: "8274",
-          joinDate: "2026-11-18",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 700,
-          lateDays: 0,
-          feeStatus: "Running",
-          feeRemark: "Current month running (No advance fee)"
-        },
-        {
-          id: "SC1010",
-          name: "Shaurya Choudhary",
-          fatherName: "Anil kumar",
-          board: "CBSE",
-          className: "Class 4th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 8630115770",
-          email: "",
-          adminPin: "3885",
-          password: "3885",
-          joinDate: "2026-11-21",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 800,
-          lateDays: 0,
-          feeStatus: "Running",
-          feeRemark: "Current month running (No advance fee)"
-        },
-        {
-          id: "SC1009",
-          name: "Kritika Choudhary",
-          fatherName: "Anuj kumar",
-          board: "CBSE",
-          className: "Class 5th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 86301 15770",
-          email: "",
-          adminPin: "2252",
-          password: "2252",
-          joinDate: "2026-11-21",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 800,
-          lateDays: 0,
-          feeStatus: "Running",
-          feeRemark: "Current month running (No advance fee)"
-        },
-        {
-          id: "SC1008",
-          name: "Shaurya Choudhary",
-          fatherName: "Shubham Chaudhary",
-          board: "CBSE",
-          className: "Class 2nd",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 84398 72705",
-          email: "",
-          adminPin: "6334",
-          password: "6334",
-          joinDate: "2026-11-02",
-          paidDate: "2026-12-07",
-          paymentMode: "Cash",
-          feeAmount: 700,
-          lateDays: 5,
-          feeStatus: "Paid",
-          feeRemark: "1 month completed; paid via Cash"
-        },
-        {
-          id: "SC1007",
-          name: "Chirag Rajput",
-          fatherName: "Rajendra pal",
-          board: "CBSE",
-          className: "Class 6th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 95362 80633",
-          email: "",
-          adminPin: "9489",
-          password: "9489",
-          joinDate: "2026-11-02",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 900,
-          lateDays: 8,
-          feeStatus: "Pending",
-          feeRemark: "1 month completed; fee pending"
-        },
-        {
-          id: "SC1006",
-          name: "Lucky Verma",
-          fatherName: "Pappu Verma",
-          board: "CBSE",
-          className: "Class 3rd",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+919675551129",
-          email: "",
-          adminPin: "8732",
-          password: "8732",
-          joinDate: "2026-11-01",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 0,
-          lateDays: 9,
-          feeStatus: "Pending",
-          feeRemark: "1 month completed; fee pending"
-        },
-        {
-          id: "SC1005",
-          name: "Gaurav",
-          fatherName: "Pooran Lal",
-          board: "CBSE",
-          className: "Class 5th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "7906694774",
-          email: "sumitverma3884@gmail.com",
-          adminPin: "1836",
-          password: "1836",
-          joinDate: "2026-11-01",
-          paidDate: "",
-          paymentMode: "Pending",
-          feeAmount: 0,
-          lateDays: 9,
-          feeStatus: "Pending",
-          feeRemark: "1 month completed; fee pending"
-        },
-        {
-          id: "SC1004",
-          name: "Anushka",
-          fatherName: "Ranjan kumar",
-          board: "CBSE",
-          className: "Class 8th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 99349 04398",
-          email: "",
-          adminPin: "1097",
-          password: "1097",
-          joinDate: "2026-11-08",
-          paidDate: "2026-12-09",
-          paymentMode: "Cash",
-          feeAmount: 750,
-          lateDays: 1,
-          feeStatus: "Paid",
-          feeRemark: "1 month completed; paid via Cash"
-        },
-        {
-          id: "SC1001",
-          name: "Ansh Kumar",
-          fatherName: "Ranjan kumar",
-          board: "CBSE",
-          className: "Class 7th",
-          entranceExam: "",
-          subjects: ["All Subjects"],
-          mode: "Coaching Batch",
-          phone: "+91 99349 04398",
-          email: "",
-          adminPin: "4501",
-          password: "1234",
-          joinDate: "2026-11-08",
-          paidDate: "2026-12-09",
-          paymentMode: "Cash",
-          feeAmount: 750,
-          lateDays: 1,
-          feeStatus: "Paid",
-          feeRemark: "1 month"
-        }
-      ],
-      otpRequests: [],
-      attendance: {
-        "2026-12-06": {
-          SC1011: { status: "Present", remark: "" },
-          SC1010: { status: "Absent", remark: "" },
-          SC1009: { status: "Absent", remark: "" },
-          SC1008: { status: "Present", remark: "" },
-          SC1007: { status: "Present", remark: "" },
-          SC1006: { status: "Present", remark: "" },
-          SC1005: { status: "Present", remark: "" },
-          SC1004: { status: "Present", remark: "" },
-          SC1001: { status: "Present", remark: "" }
-        },
-        "2026-12-07": {
-          SC1011: { status: "Present", remark: "" },
-          SC1010: { status: "Absent", remark: "" },
-          SC1009: { status: "Absent", remark: "" },
-          SC1008: { status: "Present", remark: "" },
-          SC1007: { status: "Present", remark: "" },
-          SC1006: { status: "Present", remark: "" },
-          SC1005: { status: "Present", remark: "" },
-          SC1004: { status: "Present", remark: "" },
-          SC1001: { status: "Present", remark: "" }
-        },
-        "2026-12-08": {
-          SC1001: { status: "Present", remark: "Completed Fractions worksheet" },
-          SC1011: { status: "Present", remark: "" },
-          SC1010: { status: "Present", remark: "" },
-          SC1009: { status: "Present", remark: "" },
-          SC1008: { status: "Present", remark: "" },
-          SC1007: { status: "Present", remark: "" },
-          SC1006: { status: "Present", remark: "" },
-          SC1005: { status: "Present", remark: "" },
-          SC1004: { status: "Present", remark: "" }
-        },
-        "2026-12-09": {
-          SC1001: { status: "Present", remark: "Active participation" },
-          SC1011: { status: "Present", remark: "" },
-          SC1010: { status: "Present", remark: "" },
-          SC1009: { status: "Present", remark: "" },
-          SC1008: { status: "Present", remark: "" },
-          SC1007: { status: "Present", remark: "" },
-          SC1006: { status: "Present", remark: "" },
-          SC1005: { status: "Present", remark: "" },
-          SC1004: { status: "Present", remark: "" }
-        },
-        "2026-12-10": {
-          SC1011: { status: "Present", remark: "" },
-          SC1010: { status: "Present", remark: "" },
-          SC1009: { status: "Present", remark: "" },
-          SC1008: { status: "Present", remark: "" },
-          SC1007: { status: "Present", remark: "" },
-          SC1006: { status: "Present", remark: "" },
-          SC1005: { status: "Present", remark: "" },
-          SC1004: { status: "Present", remark: "" },
-          SC1001: { status: "Present", remark: "" }
-        }
-      },
-      weeklyTests: [
-        {
-          id: "WT01",
-          studentId: "SC1001",
-          date: "2026-12-05",
-          subject: "Mathematics",
-          topic: "Fractions & Decimals",
-          obtained: 46,
-          total: 50,
-          percentage: 92,
-          result: "Pass",
-          remark: "Outstanding! Keep up the top-tier consistency."
-        }
-      ],
-      omrMocks: [],
-      notices: [
-        {
-          id: "N01",
-          title: "Weekend OMR Practice & Doubt Clinic",
-          date: "2026-12-09",
-          audience: "All Students & Entrance Batch",
-          message: "Special OMR sheet practice for Sainik & Navodaya aspirants on Sunday at 9:30 AM. Carry HB pencils and geometry box."
-        }
-      ]
+      students: [], otpRequests: [], attendance: {}, weeklyTests: [], omrMocks: [], notices: []
     };
 
     // =========================================================================
     // 2. GOOGLE FIREBASE REALTIME DATABASE AUTO-SYNC & LOCAL CACHE
     // =========================================================================
-    let firebaseDb = null;
-    let firebaseListenersAttached = false;
-    let isRemoteHydrating = false;
-
-    function initFirebaseRealtimeDb() {
-      try {
-        if (!window.firebase) {
-          updateCloudStatusBadge("Local Mode");
-          return null;
-        }
-        if (!firebase.apps.length) {
-          firebase.initializeApp(FIREBASE_CONFIG);
-        }
-        firebaseDb = firebase.database();
-        return firebaseDb;
-      } catch (err) {
-        console.warn("Firebase init error:", err);
-        updateCloudStatusBadge("Local Mode");
-        return null;
+    const ROOT = 'shiv_classes_v2';
+    const ADMIN_EMAIL = 'shivamrajput1572@gmail.com';
+    let firebaseDb, auth, role = null, generation = 0, idleTimer, busy = false;
+    let listeners = [];
+    const list = x => Array.isArray(x) ? x.filter(Boolean) : Object.values(x || {});
+    // Legacy templates contain inline handlers: constrain all record text and keys before rendering.
+    function clean(x, key = '') {
+      if (typeof x === 'string') {
+        if (key === 'signatureDataUrl') return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/.test(x) && x.length < 2000000 ? x : '';
+        return x.replace(/[<>&"'`\\\u0000-\u001f\u2028\u2029]/g, ' ').slice(0,4000);
       }
+      if (Array.isArray(x)) return x.map(v=>clean(v,key));
+      if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).filter(([k])=>/^[A-Za-z0-9_-]+$/.test(k)&&!['__proto__','constructor','prototype','password','adminPin','otpRequests'].includes(k)).map(([k,v])=>[k,clean(v,k)]));
+      return x;
     }
-
-    function updateCloudStatusBadge(label) {
-      state.cloudSyncStatus = label;
-      const badge = document.getElementById("cloudStatusBadge");
-      if (badge) badge.textContent = `Cloud: ${label}`;
-      const homeBadge = document.getElementById("homeLiveSyncBadge");
-      if (homeBadge) homeBadge.textContent = label === "Firebase Live" ? "Live Real-Time Sync" : label;
+    function buildSerializablePayload() { return clean({students:state.students, attendance:state.attendance, weeklyTests:state.weeklyTests, omrMocks:state.omrMocks, notices:state.notices, signatureDataUrl:state.signatureDataUrl}); }
+    function applyParsedPortalPayload(p) {
+      p=clean(p); state.students=list(p.students); state.attendance=p.attendance||{}; state.weeklyTests=list(p.weeklyTests); state.omrMocks=list(p.omrMocks); state.notices=list(p.notices); state.signatureDataUrl=p.signatureDataUrl||'';
     }
-
-    function normalizeFirebaseList(rawVal) {
-      if (!rawVal) return [];
-      if (Array.isArray(rawVal)) return rawVal.filter(Boolean);
-      if (typeof rawVal === "object") return Object.values(rawVal).filter(Boolean);
-      return [];
+    function clearPrivate() { listeners.forEach(([r,f])=>r.off('value',f)); listeners=[]; clearTimeout(idleTimer); role=null; state.isAdminAuthenticated=false; state.loggedInStudentId=null; state.students=[]; state.attendance={}; state.weeklyTests=[]; state.omrMocks=[]; state.signatureDataUrl=''; state.deletedStudentStack=[]; state.otpRequests=[]; state.editingStudentId=null; state.editingTestId=null; state.editingOmrId=null; document.getElementById('modalBody').replaceChildren(); document.getElementById('printOnlyArea').replaceChildren(); closeModal(); }
+    function watch(path, fn) { const r=firebaseDb.ref(path); const f=s=>fn(s.val()); listeners.push([r,f]); r.on('value',f,()=>showToast('Database permission denied','error')); }
+    function updateCloudStatusBadge(label) {state.cloudSyncStatus=label;}
+    function adminActive() {return role==='admin' && !!auth.currentUser;}
+    async function pushPortalDataToCloud(manual=false) {
+      if(!adminActive()) return;
+      const p=buildSerializablePayload(), views={};
+      for(const st of p.students) { if(!/^SC[0-9]+$/.test(st.id)) throw Error('Invalid student ID'); const attendance={}; for(const [d,records] of Object.entries(p.attendance)) if(records[st.id]) attendance[d]={[st.id]:records[st.id]}; views[st.id]={students:[st],attendance,weeklyTests:p.weeklyTests.filter(t=>t.studentId===st.id),omrMocks:p.omrMocks.filter(t=>t.studentId===st.id)}; }
+      try { await firebaseDb.ref(ROOT).update({admin:p,views,public:{notices:p.notices}}); updateCloudStatusBadge('Saved'); if(manual) showToast('Saved securely','success'); }
+      catch(e){updateCloudStatusBadge('Save failed');showToast('Save failed — check connection and rules','error');}
     }
-
-    function buildSerializablePayload() {
-      return {
-        updatedAt: state.lastUpdatedAt,
-        adminPin: state.adminPin,
-        signatureDataUrl: state.signatureDataUrl || "",
-        students: state.students,
-        otpRequests: state.otpRequests,
-        attendance: state.attendance,
-        weeklyTests: state.weeklyTests,
-        omrMocks: state.omrMocks,
-        notices: state.notices
-      };
-    }
-
-    function applyParsedPortalPayload(parsed) {
-      if (!parsed || typeof parsed !== "object") return false;
-      if (parsed.adminPin) state.adminPin = String(parsed.adminPin);
-      if (typeof parsed.signatureDataUrl === "string") state.signatureDataUrl = parsed.signatureDataUrl;
-      if (Array.isArray(parsed.students)) {
-        state.students = parsed.students.map(st => ({
-          board: "CBSE",
-          ...st,
-          lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
-        }));
-      }
-      if (Array.isArray(parsed.otpRequests)) state.otpRequests = parsed.otpRequests;
-      if (parsed.attendance && typeof parsed.attendance === "object") state.attendance = parsed.attendance;
-      if (Array.isArray(parsed.weeklyTests)) state.weeklyTests = parsed.weeklyTests;
-      if (Array.isArray(parsed.omrMocks)) state.omrMocks = parsed.omrMocks;
-      if (Array.isArray(parsed.notices)) state.notices = parsed.notices;
-      if (parsed.updatedAt) state.lastUpdatedAt = parsed.updatedAt;
-      return true;
-    }
-
-    function buildFirebaseStructuredPaths() {
-      const studentsMap = {};
-      state.students.forEach(st => {
-        if (st && st.id) studentsMap[st.id] = st;
+    function pushFirebaseNode(){return pushPortalDataToCloud();}
+    function savePortalData(){ /* no implicit writes on render */ }
+    async function pullPortalDataFromCloud(){if(adminActive()){const snap=await firebaseDb.ref(ROOT+'/admin').once('value');applyParsedPortalPayload(snap.val()||{});renderApp(true);}}
+    async function signOutSecure(){generation++;clearPrivate();renderApp(true);await auth.signOut();}
+    function resetIdle(){clearTimeout(idleTimer);if(role)idleTimer=setTimeout(signOutSecure,600000);}
+    async function initSecure(){
+      localStorage.removeItem(STORAGE_KEY);
+      firebase.initializeApp(FIREBASE_CONFIG);firebaseDb=firebase.database();auth=firebase.auth();await auth.setPersistence(firebase.auth.Auth.Persistence.NONE);
+      auth.onAuthStateChanged(async user=>{
+        const g=++generation;clearPrivate();renderApp(true);
+        watch(ROOT+'/public/notices',v=>{state.notices=list(clean(v));renderApp(true);});
+        if(!user)return;
+        try {
+          const token=await user.getIdTokenResult();if(g!==generation)return;
+          if(user.email===ADMIN_EMAIL && user.emailVerified && token.signInProvider==='google.com'){
+            const snap=await firebaseDb.ref(ROOT+'/admin').once('value');if(g!==generation)return;role='admin';state.isAdminAuthenticated=true;applyParsedPortalPayload(snap.val()||{});state.activeView='admin';
+          }else{
+            const snap=await firebaseDb.ref(ROOT+'/accounts/'+user.uid).once('value');if(g!==generation)return;const id=snap.val();if(typeof id!=='string'||!/^SC[0-9]+$/.test(id))throw Error('Account not assigned');
+            const rec=await firebaseDb.ref(ROOT+'/views/'+id).once('value');if(g!==generation)return;if(!rec.exists())throw Error('No student record');const notices=state.notices;applyParsedPortalPayload(rec.val());state.notices=notices;role='student';state.loggedInStudentId=id;state.activeView='student';watch(ROOT+'/views/'+id,v=>{if(g!==generation)return;if(!v){signOutSecure();return;}const notices=state.notices;applyParsedPortalPayload(v);state.notices=notices;renderApp(true);});
+          }resetIdle();renderApp(true);
+        }catch(e){if(g===generation){await signOutSecure();showToast('Access denied or account not assigned','error');}}
       });
-      const noticesMap = {};
-      state.notices.forEach(n => {
-        if (n && n.id) noticesMap[n.id] = n;
-      });
-      const testsMap = {};
-      state.weeklyTests.forEach(t => {
-        if (t && t.id) testsMap[t.id] = t;
-      });
-      const omrMap = {};
-      state.omrMocks.forEach(o => {
-        if (o && o.id) omrMap[o.id] = o;
-      });
-      const otpMap = {};
-      state.otpRequests.forEach(r => {
-        if (r && r.studentId) otpMap[r.studentId] = r;
-      });
-
-      return {
-        students: studentsMap,
-        notices: noticesMap,
-        attendance: state.attendance || {},
-        weeklyTests: testsMap,
-        omrMocks: omrMap,
-        otpRequests: otpMap,
-        settings: {
-          adminPin: state.adminPin || "2435",
-          signatureDataUrl: state.signatureDataUrl || "",
-          updatedAt: state.lastUpdatedAt || new Date().toISOString()
-        }
-      };
-    }
-
-    async function pushFirebaseNode(subPath, dataObj, manualToastMsg = "") {
-      const db = firebaseDb || initFirebaseRealtimeDb();
-      const nowIso = new Date().toISOString();
-      state.lastUpdatedAt = nowIso;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-
-      if (!db) return;
-      try {
-        updateCloudStatusBadge("Syncing...");
-        await db.ref(`${FIREBASE_ROOT_PATH}/${subPath}`).set(dataObj);
-        await db.ref(`${FIREBASE_ROOT_PATH}/settings/updatedAt`).set(nowIso);
-        updateCloudStatusBadge("Firebase Live");
-        if (manualToastMsg) showToast(manualToastMsg, "success");
-      } catch (err) {
-        console.error("Firebase node write failed:", err);
-        updateCloudStatusBadge("Local Saved");
-        showToast("Firebase write blocked or offline. Check RTDB rules.", "error");
-      }
-    }
-
-    async function pushPortalDataToCloud(manual = false) {
-      const db = firebaseDb || initFirebaseRealtimeDb();
-      const nowIso = new Date().toISOString();
-      state.lastUpdatedAt = nowIso;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-
-      if (!db) {
-        if (manual) showToast("Firebase SDK offline — saved locally in browser.", "info");
-        return;
-      }
-      try {
-        updateCloudStatusBadge("Syncing...");
-        const structured = buildFirebaseStructuredPaths();
-        await db.ref(FIREBASE_ROOT_PATH).set(structured);
-        updateCloudStatusBadge("Firebase Live");
-        if (manual) showToast("All nodes synced live to Google Firebase!", "success");
-      } catch (err) {
-        console.error("Firebase full sync error:", err);
-        updateCloudStatusBadge("Local Saved");
-        if (manual) showToast("Firebase sync failed. Verify Realtime Database rules allow write.", "error");
-      }
-    }
-
-    function attachFirebaseRealtimeListeners() {
-      const db = firebaseDb || initFirebaseRealtimeDb();
-      if (!db || firebaseListenersAttached) return;
-      firebaseListenersAttached = true;
-
-      const rootRef = db.ref(FIREBASE_ROOT_PATH);
-
-      // Connection state monitor
-      db.ref(".info/connected").on("value", snap => {
-        if (snap.val() === true) {
-          updateCloudStatusBadge("Firebase Live");
-        } else {
-          updateCloudStatusBadge("Reconnecting...");
-        }
-      });
-
-      // Seed database on first-ever run if empty
-      rootRef.once("value").then(async snap => {
-        if (!snap.exists()) {
-          await pushPortalDataToCloud(false);
-        }
-      }).catch(err => console.warn("Initial Firebase seed check:", err));
-
-      // 1. Live Notices Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/notices`).on("value", snap => {
-        if (!snap.exists()) return;
-        const list = normalizeFirebaseList(snap.val());
-        list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || String(b.id || "").localeCompare(String(a.id || "")));
-        state.notices = list;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 2. Live Students Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/students`).on("value", snap => {
-        if (!snap.exists()) return;
-        const list = normalizeFirebaseList(snap.val()).map(st => ({
-          board: "CBSE",
-          subjects: ["All Subjects"],
-          ...st,
-          lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
-        }));
-        list.sort((a, b) => String(b.id || "").localeCompare(String(a.id || "")));
-        state.students = list;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 3. Live Attendance Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/attendance`).on("value", snap => {
-        if (!snap.exists()) return;
-        state.attendance = snap.val() || {};
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 4. Live Weekly Tests Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/weeklyTests`).on("value", snap => {
-        if (!snap.exists()) {
-          state.weeklyTests = [];
-        } else {
-          const list = normalizeFirebaseList(snap.val());
-          list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-          state.weeklyTests = list;
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 5. Live Entrance OMR Mocks Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/omrMocks`).on("value", snap => {
-        if (!snap.exists()) {
-          state.omrMocks = [];
-        } else {
-          const list = normalizeFirebaseList(snap.val());
-          list.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-          state.omrMocks = list;
-        }
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 6. Live Student WhatsApp OTP Requests Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/otpRequests`).on("value", snap => {
-        state.otpRequests = snap.exists() ? normalizeFirebaseList(snap.val()) : [];
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-
-      // 7. Live Admin Settings & Digital Signature Listener
-      db.ref(`${FIREBASE_ROOT_PATH}/settings`).on("value", snap => {
-        if (!snap.exists()) return;
-        const cfg = snap.val() || {};
-        if (cfg.adminPin) state.adminPin = String(cfg.adminPin);
-        if (typeof cfg.signatureDataUrl === "string") state.signatureDataUrl = cfg.signatureDataUrl;
-        if (cfg.updatedAt) state.lastUpdatedAt = cfg.updatedAt;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        if (!isRemoteHydrating) renderApp(true);
-      });
-    }
-
-    async function pullPortalDataFromCloud(manual = false) {
-      const db = firebaseDb || initFirebaseRealtimeDb();
-      if (!db) return;
-      try {
-        const snap = await db.ref(FIREBASE_ROOT_PATH).once("value");
-        if (!snap.exists()) {
-          await pushPortalDataToCloud(false);
-          return;
-        }
-        const remote = snap.val();
-        isRemoteHydrating = true;
-        if (remote.students) {
-          state.students = normalizeFirebaseList(remote.students).map(st => ({
-            board: "CBSE",
-            subjects: ["All Subjects"],
-            ...st,
-            lateDays: calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus).lateDays
-          }));
-        }
-        if (remote.notices) state.notices = normalizeFirebaseList(remote.notices);
-        if (remote.attendance) state.attendance = remote.attendance;
-        if (remote.weeklyTests) state.weeklyTests = normalizeFirebaseList(remote.weeklyTests);
-        if (remote.omrMocks) state.omrMocks = normalizeFirebaseList(remote.omrMocks);
-        if (remote.otpRequests) state.otpRequests = normalizeFirebaseList(remote.otpRequests);
-        if (remote.settings) {
-          if (remote.settings.adminPin) state.adminPin = String(remote.settings.adminPin);
-          if (typeof remote.settings.signatureDataUrl === "string") state.signatureDataUrl = remote.settings.signatureDataUrl;
-          if (remote.settings.updatedAt) state.lastUpdatedAt = remote.settings.updatedAt;
-        }
-        isRemoteHydrating = false;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(buildSerializablePayload()));
-        updateCloudStatusBadge("Firebase Live");
-        renderApp(true);
-        if (manual) showToast("Latest live data refreshed from Google Firebase!", "success");
-      } catch (err) {
-        isRemoteHydrating = false;
-        console.warn("Firebase manual pull skipped:", err);
-      }
-    }
-
-    function savePortalData(skipCloud = false) {
-      try {
-        if (!skipCloud) {
-          state.lastUpdatedAt = new Date().toISOString();
-        }
-        const payload = buildSerializablePayload();
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-        if (!skipCloud) {
-          pushPortalDataToCloud(false);
-        }
-      } catch (err) {
-        console.warn("LocalStorage save skipped:", err);
-      }
-    }
-
-    function loadPortalData() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed && typeof parsed === "object") {
-          const savedTime = new Date(parsed.updatedAt || 0).getTime();
-          const baselineTime = new Date(state.lastUpdatedAt || 0).getTime();
-          if (savedTime >= baselineTime) {
-            applyParsedPortalPayload(parsed);
-          }
-        }
-      } catch (err) {
-        console.warn("LocalStorage load skipped:", err);
-      }
+      ['pointerdown','keydown'].forEach(e=>window.addEventListener(e,resetIdle));
     }
 
     function exportBackupJson() {
+      if(!adminActive()) return;
       const backupPayload = {
         exportedAt: new Date().toISOString(),
         institute: "Shiv Classes, Bareilly",
@@ -1000,17 +451,18 @@
     }
 
     function exportStudentsCsv() {
+      if(!adminActive()) return;
       const headers = [
         "Student ID", "Name", "Father Name", "Board", "Class", "Entrance Exam",
-        "Subjects", "WhatsApp", "Email", "Admin PIN", "Student Password",
+        "Subjects", "WhatsApp", "Email", 
         "Join Date", "Paid Date", "Payment Mode", "Monthly Fee", "Late Days", "Fee Status", "Fee Remark"
       ];
-      const escapeCsv = val => `"${String(val ?? "").replace(/"/g, '""')}"`;
+      const escapeCsv = val => `"${String(val ?? "").replace(/^[=+@-]/, m=>"'"+m).replace(/"/g, '""')}"`;
       const rows = state.students.map(st => {
         const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
         return [
           st.id, st.name, st.fatherName, st.board || "CBSE", st.className, st.entranceExam,
-          (st.subjects || []).join("; "), st.phone, st.email, st.adminPin, st.password,
+          (st.subjects || []).join("; "), st.phone, st.email, 
           st.joinDate, st.paidDate, st.paymentMode, st.feeAmount, cycle.lateDays, st.feeStatus, st.feeRemark
         ].map(escapeCsv).join(",");
       });
@@ -1028,6 +480,7 @@
     }
 
     function restoreBackupFromJson(event) {
+      if(!adminActive()) return;
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1039,9 +492,9 @@
             return;
           }
           parsed.updatedAt = new Date().toISOString();
+          if(!adminActive()) return;
           applyParsedPortalPayload(parsed);
-          savePortalData(false);
-          showToast(`Backup restored (${state.students.length} students loaded & synced to Firebase)!`, "success");
+          pushPortalDataToCloud(true);
           renderApp();
         } catch (err) {
           showToast("Could not read JSON backup file.", "error");
@@ -1050,15 +503,6 @@
       reader.readAsText(file);
     }
 
-    function initEmailJsSafe() {
-      try {
-        if (window.emailjs && typeof window.emailjs.init === "function") {
-          window.emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
-        }
-      } catch (err) {
-        console.warn("EmailJS init skipped:", err);
-      }
-    }
 
     function applyThemeMode(mode, persist = true) {
       const resolved = mode === "dark" ? "dark" : "light";
@@ -1122,7 +566,7 @@
     }
 
     function generateNextStudentId() {
-      let maxNum = 1000;
+      let maxNum = Date.now();
       state.students.forEach(s => {
         const match = String(s.id).match(/\d+/);
         if (match) {
@@ -1291,184 +735,10 @@
       renderApp(true);
     }
 
-    function handleStudentLogin(e) {
-      e.preventDefault();
-      const idVal = document.getElementById("stuLoginId").value.trim().toUpperCase();
-      const passVal = document.getElementById("stuLoginPass").value.trim();
-      const found = state.students.find(s => String(s.id || "").trim().toUpperCase() === idVal);
-      if (!found) {
-        showToast("Student ID not found. Check your ID or ask Admin.", "error");
-        return;
-      }
-      const savedPass = String(found.password || "").trim();
-      const savedPin = String(found.adminPin || "").trim();
-      if (savedPass !== passVal && savedPin !== passVal) {
-        showToast("Incorrect password or PIN. Try again or reset below.", "error");
-        return;
-      }
-      state.loggedInStudentId = found.id;
-      state.showForgotBox = false;
-      showToast(`Welcome back, ${found.name}!`, "success");
-      renderApp(true);
-    }
+    async function handleStudentLogin(e){e.preventDefault();if(busy||!auth)return;busy=true;const id=document.getElementById('stuLoginId').value.trim().toUpperCase();const field=document.getElementById('stuLoginPass');const pass=field.value;field.value='';try{if(!/^SC[0-9]+$/.test(id))throw Error();await auth.signInWithEmailAndPassword(id.toLowerCase()+'@students.shivclasses.invalid',pass);}catch(e){showToast('Sign in failed. Contact admin.','error');}finally{busy=false;}}
+    function logoutStudent(){return signOutSecure();}
+    async function handleAdminUnlock(e){e.preventDefault();if(busy||!auth)return;busy=true;try{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(provider);}catch(e){showToast('Google sign in failed','error');}finally{busy=false;}}
 
-    function toggleForgotPassword() {
-      state.showForgotBox = !state.showForgotBox;
-      state.generatedStudentOtp = null;
-      renderApp(true);
-    }
-
-    function setRecoveryChannel(channel) {
-      state.recoveryChannel = channel;
-      state.generatedStudentOtp = null;
-      renderApp(true);
-    }
-
-    async function sendStudentRecoveryOtp(e) {
-      e.preventDefault();
-      const stuId = document.getElementById("forgotStuId").value.trim().toUpperCase();
-      const found = state.students.find(s => s.id.toUpperCase() === stuId);
-      if (!found) {
-        showToast("No student found with that Student ID.", "error");
-        return;
-      }
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      state.generatedStudentOtp = otp;
-      state.recoveryStudentId = found.id;
-
-      if (state.recoveryChannel === "email") {
-        if (!found.email) {
-          showToast("No email registered for this student. Switch to WhatsApp OTP.", "error");
-          return;
-        }
-        try {
-          if (window.emailjs && typeof window.emailjs.send === "function") {
-            await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-              email: found.email,
-              to_email: found.email,
-              to_name: found.name,
-              otp_code: otp,
-              student_code: found.id,
-              student_id: found.id,
-              institute_name: "Shiv Classes, Bareilly"
-            });
-            showToast(`OTP sent to registered email (${found.email}).`, "success");
-          } else {
-            showToast(`Email OTP generated for ${found.email}.`, "info");
-          }
-        } catch (err) {
-          showToast("Email delivery delayed. You can also use WhatsApp OTP below.", "info");
-        }
-      } else {
-        const existingIdx = state.otpRequests.findIndex(r => r.studentId === found.id);
-        const entry = {
-          studentId: found.id,
-          studentName: found.name,
-          phone: found.phone,
-          otp,
-          requestedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
-        };
-        if (existingIdx >= 0) state.otpRequests[existingIdx] = entry;
-        else state.otpRequests.unshift(entry);
-        pushFirebaseNode(`otpRequests/${found.id}`, entry);
-        showToast("WhatsApp OTP generated & sent live to Admin Panel!", "success");
-      }
-      renderApp(true);
-    }
-
-    function verifyStudentOtpAndReset(e) {
-      e.preventDefault();
-      const enteredOtp = document.getElementById("verifyStuOtp").value.trim();
-      const newPass = document.getElementById("newStuPass").value.trim();
-      if (!state.generatedStudentOtp || enteredOtp !== state.generatedStudentOtp) {
-        showToast("Invalid OTP entered. Please check and try again.", "error");
-        return;
-      }
-      if (newPass.length < 4) {
-        showToast("New password must be at least 4 characters.", "error");
-        return;
-      }
-      const st = state.students.find(s => s.id === state.recoveryStudentId);
-      if (st) {
-        st.password = newPass;
-        state.otpRequests = state.otpRequests.filter(r => r.studentId !== st.id);
-        state.generatedStudentOtp = null;
-        state.showForgotBox = false;
-        pushFirebaseNode(`students/${st.id}/password`, newPass);
-        pushFirebaseNode(`otpRequests/${st.id}`, null);
-        showToast("Password updated & synced live to Firebase! Please sign in now.", "success");
-        renderApp(true);
-      }
-    }
-
-    function logoutStudent() {
-      state.loggedInStudentId = null;
-      showToast("Signed out of Student Portal.", "info");
-      renderApp(true);
-    }
-
-    function handleAdminUnlock(e) {
-      e.preventDefault();
-      const pin = document.getElementById("adminPinInput").value.trim();
-      const activePin = String(state.adminPin || "2435").trim();
-      if (pin === activePin || pin === "2435") {
-        state.isAdminAuthenticated = true;
-        state.showAdminForgot = false;
-        showToast("Admin Panel unlocked.", "success");
-        renderApp(true);
-      } else {
-        showToast("Incorrect Admin PIN.", "error");
-      }
-    }
-
-    async function sendAdminResetOtp() {
-      const otp = String(Math.floor(100000 + Math.random() * 900000));
-      state.generatedAdminOtp = otp;
-      try {
-        if (window.emailjs && typeof window.emailjs.send === "function") {
-          await window.emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-            email: ADMIN_EMAIL_DEFAULT,
-            to_email: ADMIN_EMAIL_DEFAULT,
-            to_name: "Shivam Verma (Admin)",
-            otp_code: otp,
-            student_code: "ADMIN-PANEL",
-            student_id: "ADMIN-PANEL",
-            institute_name: "Shiv Classes, Bareilly"
-          });
-          showToast("Admin recovery OTP sent to your registered Gmail!", "success");
-        } else {
-          showToast("Admin recovery OTP generated for Gmail.", "info");
-        }
-      } catch (err) {
-        showToast("Could not reach mail server right now. Check connection.", "error");
-      }
-      renderApp(true);
-    }
-
-    function resetAdminPinWithOtp(e) {
-      e.preventDefault();
-      const entered = document.getElementById("adminOtpInput").value.trim();
-      const newPin = document.getElementById("newAdminPinInput").value.trim();
-      if (!state.generatedAdminOtp || entered !== state.generatedAdminOtp) {
-        showToast("Invalid OTP.", "error");
-        return;
-      }
-      if (newPin.length < 4) {
-        showToast("PIN must be at least 4 digits.", "error");
-        return;
-      }
-      state.adminPin = newPin;
-      state.generatedAdminOtp = null;
-      state.showAdminForgot = false;
-      state.isAdminAuthenticated = true;
-      pushFirebaseNode("settings/adminPin", newPin);
-      showToast("Admin PIN updated live in Firebase and unlocked!", "success");
-      renderApp(true);
-    }
-
-    // =========================================================================
-    // 4. ADMIN CRUD OPERATIONS (STUDENTS, UNDO, TESTS, OMR, FEES, NOTICES)
-    // =========================================================================
     function setAdminTopic(topic) {
       state.adminTopic = topic;
       if (topic !== "students") state.editingStudentId = null;
@@ -1503,6 +773,7 @@
     }
 
     function saveStudentRecord(e) {
+      if(!adminActive()) return;
       e.preventDefault();
       const name = document.getElementById("stuName").value.trim();
       const fatherName = document.getElementById("stuFatherName").value.trim();
@@ -1514,7 +785,6 @@
       const mode = document.getElementById("stuMode").value;
       const phone = document.getElementById("stuPhone").value.trim();
       const email = document.getElementById("stuEmail").value.trim();
-      const adminPin = document.getElementById("stuAdminPin").value.trim() || String(Math.floor(1000 + Math.random() * 9000));
       const joinDate = document.getElementById("stuJoinDate").value;
       const feeAmount = Number(document.getElementById("stuFeeAmount").value) || 0;
 
@@ -1535,7 +805,6 @@
           st.mode = mode;
           st.phone = phone;
           st.email = email;
-          st.adminPin = adminPin;
           st.joinDate = joinDate;
           st.feeAmount = feeAmount;
           const cycle = calculatePostMonthFeeCycle(st.joinDate, st.paidDate, st.feeStatus);
@@ -1558,8 +827,6 @@
           mode,
           phone,
           email,
-          adminPin,
-          password: adminPin,
           joinDate,
           paidDate: "",
           paymentMode: "Pending",
@@ -1588,6 +855,7 @@
     }
 
     function deleteStudentRecord(studentId) {
+      if(!adminActive()) return;
       const idx = state.students.findIndex(s => s.id === studentId);
       if (idx === -1) return;
       const [removed] = state.students.splice(idx, 1);
@@ -1599,6 +867,7 @@
     }
 
     function undoLastStudentDelete() {
+      if(!adminActive()) return;
       if (state.deletedStudentStack.length === 0) {
         showToast("No deleted student available to restore.", "info");
         return;
@@ -1617,6 +886,7 @@
     }
 
     function saveBulkAttendance(e) {
+      if(!adminActive()) return;
       e.preventDefault();
       const dateStr = state.attendanceDate;
       if (!state.attendance[dateStr]) state.attendance[dateStr] = {};
@@ -1656,6 +926,7 @@
     }
 
     function saveWeeklyTest(e) {
+      if(!adminActive()) return;
       e.preventDefault();
       const studentId = document.getElementById("wtStudentId").value;
       const date = document.getElementById("wtDate").value;
@@ -1720,6 +991,7 @@
     }
 
     function deleteWeeklyTest(testId) {
+      if(!adminActive()) return;
       state.weeklyTests = state.weeklyTests.filter(t => t.id !== testId);
       if (state.editingTestId === testId) state.editingTestId = null;
       pushFirebaseNode(`weeklyTests/${testId}`, null);
@@ -1748,6 +1020,7 @@
     }
 
     function saveOmrMock(e) {
+      if(!adminActive()) return;
       e.preventDefault();
       const studentId = document.getElementById("omrStudentId").value;
       const date = document.getElementById("omrDate").value;
@@ -1812,6 +1085,7 @@
     }
 
     function deleteOmrMock(omrId) {
+      if(!adminActive()) return;
       state.omrMocks = state.omrMocks.filter(o => o.id !== omrId);
       if (state.editingOmrId === omrId) state.editingOmrId = null;
       pushFirebaseNode(`omrMocks/${omrId}`, null);
@@ -1836,6 +1110,7 @@
     }
 
     function updateStudentFeeRecord(studentId) {
+      if(!adminActive()) return;
       const st = state.students.find(s => s.id === studentId);
       if (!st) return;
       const paidDate = document.getElementById(`feePaidDate_${studentId}`).value;
@@ -1856,6 +1131,7 @@
     }
 
     function addNoticeItem(e) {
+      if(!adminActive()) return;
       e.preventDefault();
       const title = document.getElementById("noticeTitle").value.trim();
       const audience = document.getElementById("noticeAudience").value;
@@ -1875,34 +1151,14 @@
     }
 
     function deleteNoticeItem(noticeId) {
+      if(!adminActive()) return;
       state.notices = state.notices.filter(n => n.id !== noticeId);
       pushFirebaseNode(`notices/${noticeId}`, null);
       showToast("Notice deleted live from website.", "info");
       renderApp(true);
     }
 
-    function changeAdminPinDirectly(e) {
-      e.preventDefault();
-      const curr = document.getElementById("currentAdminPinInput").value.trim();
-      const next = document.getElementById("directNewAdminPinInput").value.trim();
-      if (curr !== state.adminPin) {
-        showToast("Current Admin PIN does not match.", "error");
-        return;
-      }
-      if (next.length < 4) {
-        showToast("New PIN must be at least 4 characters.", "error");
-        return;
-      }
-      state.adminPin = next;
-      pushFirebaseNode("settings/adminPin", next);
-      showToast("Admin PIN updated live in Firebase.", "success");
-      renderApp(true);
-    }
 
-    // =========================================================================
-    // 4B. OFFICIAL STAMP & DIGITAL SIGNATURE MANAGEMENT
-    // =========================================================================
-    let _sigDrawing = false;
     function initSignatureCanvas() {
       const canvas = document.getElementById("adminSigCanvas");
       if (!canvas) return;
@@ -1958,6 +1214,7 @@
     }
 
     function saveDrawnSignature() {
+      if(!adminActive()) return;
       const canvas = document.getElementById("adminSigCanvas");
       if (!canvas) return;
       state.signatureDataUrl = canvas.toDataURL("image/png");
@@ -1967,6 +1224,7 @@
     }
 
     function handleSignatureFileUpload(event) {
+      if(!adminActive()) return;
       const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
@@ -2009,6 +1267,7 @@
     }
 
     function removeSavedSignature() {
+      if(!adminActive()) return;
       state.signatureDataUrl = "";
       pushFirebaseNode("settings/signatureDataUrl", "");
       showToast("Signature reset to default red pen signature.", "info");
@@ -3582,7 +2841,7 @@
 
       const askAdminWaUrl = buildWhatsAppUrl(
         PORTAL_PHONE,
-        "Hello Shivam Sir (Shiv Classes), I forgot my Student Portal password/PIN. Please share my login PIN or WhatsApp OTP."
+        "Hello Shivam Sir (Shiv Classes), I forgot my Student Portal password. Please help with verified account recovery."
       );
 
       return `
@@ -3591,86 +2850,24 @@
             <div class="text-center space-y-1">
               <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Shiv Classes Student Access</span>
               <h1 class="text-2xl font-black text-slate-900">Student Portal Login</h1>
-              <p class="text-xs text-slate-500">Sign in with your Student ID and Password or Admin-assigned PIN.</p>
+              <p class="text-xs text-slate-500">Sign in with your Student ID and Password.</p>
             </div>
 
             <form onsubmit="handleStudentLogin(event)" class="space-y-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Student ID</label>
-                <input id="stuLoginId" type="text" required placeholder="e.g. SC1001" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
+                <input id="stuLoginId" type="text" autocomplete="off" required placeholder="e.g. SC1001" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl uppercase focus:ring-2 focus:ring-indigo-500 outline-none" />
               </div>
               <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">Password or PIN</label>
-                <input id="stuLoginPass" type="password" required placeholder="Enter password or PIN" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
+                <label class="block text-xs font-bold text-slate-700 mb-1">Password</label>
+                <input id="stuLoginPass" type="password" autocomplete="off" required placeholder="Enter password" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
               </div>
               <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm shadow-sm transition">
                 Sign In to Student Portal
               </button>
             </form>
 
-            <div class="pt-3 border-t border-slate-100">
-              <div class="flex items-center justify-between">
-                <button type="button" onclick="toggleForgotPassword()" class="text-xs font-extrabold text-indigo-600 hover:text-indigo-800 hover:underline">
-                  Forgot Password?
-                </button>
-                <a href="${askAdminWaUrl}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 hover:underline">
-                  Ask Admin on WhatsApp &rarr;
-                </a>
-              </div>
-
-              ${
-                state.showForgotBox
-                  ? `<div class="mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                      <div class="text-xs font-extrabold text-slate-800">Recover Student Password</div>
-
-                      <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
-                        <button type="button" onclick="setRecoveryChannel('email')" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition ${state.recoveryChannel === "email" ? "bg-white text-indigo-700 shadow-xs" : "text-slate-600"}">
-                          Email OTP (Default)
-                        </button>
-                        <button type="button" onclick="setRecoveryChannel('whatsapp')" class="py-1.5 px-2 rounded-lg text-[11px] font-extrabold transition ${state.recoveryChannel === "whatsapp" ? "bg-white text-emerald-700 shadow-xs" : "text-slate-600"}">
-                          WhatsApp OTP
-                        </button>
-                      </div>
-
-                      <p class="text-[11px] text-slate-600 leading-relaxed">
-                        ${
-                          state.recoveryChannel === "email"
-                            ? "Enter your Student ID to receive a 6-digit recovery OTP on your registered email address."
-                            : "If email OTP does not arrive, generate a WhatsApp OTP here—it appears in the Admin system so you can ask Admin directly in 1 click."
-                        }
-                      </p>
-
-                      <form onsubmit="sendStudentRecoveryOtp(event)" class="flex gap-2">
-                        <input id="forgotStuId" type="text" required value="${state.recoveryStudentId}" placeholder="Student ID (e.g. SC1001)" class="flex-1 px-3 py-2 text-xs border border-slate-300 rounded-xl uppercase bg-white" />
-                        <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 shrink-0">
-                          Send OTP
-                        </button>
-                      </form>
-
-                      ${
-                        state.recoveryChannel === "whatsapp"
-                          ? `<a href="${askAdminWaUrl}" target="_blank" rel="noopener noreferrer" class="block text-center w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold">
-                              Ask Admin for WhatsApp OTP (1-Click)
-                            </a>`
-                          : ""
-                      }
-
-                      ${
-                        state.generatedStudentOtp
-                          ? `<form onsubmit="verifyStudentOtpAndReset(event)" class="pt-2 border-t border-slate-200 space-y-2.5">
-                              <div class="text-[11px] font-bold text-emerald-700">OTP active for ${state.recoveryStudentId}. Enter OTP & set new password:</div>
-                              <input id="verifyStuOtp" type="text" required placeholder="Enter 6-digit OTP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
-                              <input id="newStuPass" type="password" required placeholder="Create new password (min 4 chars)" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
-                              <button type="submit" class="w-full py-2 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
-                                Verify OTP & Save New Password
-                              </button>
-                            </form>`
-                          : ""
-                      }
-                    </div>`
-                  : ""
-              }
-            </div>
+            <p class="text-xs">Forgot password? Contact admin for verified account recovery.</p>
           </div>
         </section>
       `;
@@ -3684,46 +2881,10 @@
               <div class="text-center space-y-1">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Restricted Access</span>
                 <h1 class="text-2xl font-black text-slate-900">Admin Panel</h1>
-                <p class="text-xs text-slate-500">Enter your Admin PIN to manage students, attendance, tests, OMR mocks, and fees.</p>
+                <p class="text-xs text-slate-500">Sign in using the authorized Google account.</p>
               </div>
 
-              <form onsubmit="handleAdminUnlock(event)" class="space-y-4">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">Admin Security PIN</label>
-                  <input id="adminPinInput" type="password" required placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500 outline-none" />
-                </div>
-                <button type="submit" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-sm">
-                  Unlock Admin Panel
-                </button>
-              </form>
-
-              <div class="pt-3 border-t border-slate-100">
-                <button type="button" onclick="state.showAdminForgot = !state.showAdminForgot; renderApp(true);" class="text-xs font-extrabold text-indigo-600 hover:underline">
-                  Forgot Password / Reset Admin PIN?
-                </button>
-
-                ${
-                  state.showAdminForgot
-                    ? `<div class="mt-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-                        <p class="text-xs text-slate-600">Send a 6-digit verification OTP to your registered Gmail account to reset the Admin PIN.</p>
-                        <button type="button" onclick="sendAdminResetOtp()" class="w-full py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-extrabold hover:bg-indigo-700">
-                          Send OTP via Gmail
-                        </button>
-                        ${
-                          state.generatedAdminOtp
-                            ? `<form onsubmit="resetAdminPinWithOtp(event)" class="space-y-2 pt-2 border-t border-slate-200">
-                                <input id="adminOtpInput" type="text" required placeholder="Enter Gmail OTP" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
-                                <input id="newAdminPinInput" type="password" required placeholder="Set New Admin PIN" class="w-full px-3 py-2 text-xs border border-slate-300 rounded-xl bg-white" />
-                                <button type="submit" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-extrabold">
-                                  Verify OTP & Update PIN
-                                </button>
-                              </form>`
-                            : ""
-                        }
-                      </div>`
-                    : ""
-                }
-              </div>
+              <form onsubmit="handleAdminUnlock(event)"><button class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Continue with Google</button></form>
             </div>
           </section>
         `;
@@ -3748,32 +2909,7 @@
 
         topicContent = `
           <div class="space-y-6">
-            ${
-              state.otpRequests.length > 0
-                ? `<div class="bg-amber-50 border border-amber-300 rounded-2xl p-4 space-y-2">
-                    <div class="text-xs font-extrabold uppercase tracking-wider text-amber-900">Active Student WhatsApp OTP Requests</div>
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                      ${state.otpRequests.map(req => {
-                        const sendOtpWa = buildWhatsAppUrl(
-                          req.phone,
-                          `Hello ${req.studentName} (${req.studentId}), your Shiv Classes Student Portal password reset OTP is *${req.otp}*. — Shivam Verma`
-                        );
-                        return `
-                          <div class="bg-white p-3 rounded-xl border border-amber-200 flex items-center justify-between gap-2">
-                            <div class="text-xs">
-                              <div class="font-extrabold text-slate-900">${req.studentName} (${req.studentId})</div>
-                              <div class="text-slate-600">OTP: <span class="font-black text-indigo-700 text-sm">${req.otp}</span> • ${req.requestedAt}</div>
-                            </div>
-                            <a href="${sendOtpWa}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold hover:bg-emerald-700 shrink-0">
-                              Send OTP on WA
-                            </a>
-                          </div>
-                        `;
-                      }).join("")}
-                    </div>
-                  </div>`
-                : ""
-            }
+
 
             <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -3861,12 +2997,9 @@
                   </div>
                   <div>
                     <label class="block text-xs font-bold text-slate-700 mb-1">Student/Parent Email</label>
-                    <input id="stuEmail" type="email" value="${editStu ? editStu.email : ""}" placeholder="Optional for Email OTP" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
+                    <input id="stuEmail" type="email" value="${editStu ? editStu.email : ""}" placeholder="Optional parent contact email" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
                   </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Admin-Set PIN / Backup Pass *</label>
-                    <input id="stuAdminPin" type="text" required value="${editStu ? editStu.adminPin : Math.floor(1000 + Math.random() * 9000)}" placeholder="4-digit PIN" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl font-bold text-indigo-700" />
-                  </div>
+
                 </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -3936,8 +3069,6 @@
                             <div class="text-[11px] text-slate-500">Joined: ${st.joinDate}</div>
                           </td>
                           <td class="p-3 space-y-1">
-                            <div class="px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 font-bold inline-block">Admin PIN: ${st.adminPin}</div>
-                            <div class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold block">Student Pass: ${st.password}</div>
                           </td>
                           <td class="p-3 space-y-1.5">
                             <div class="flex flex-wrap gap-1.5">
@@ -4465,20 +3596,8 @@
               </div>
 
               <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-xs space-y-4">
-                <h2 class="text-lg font-extrabold text-slate-900">Admin Security & PIN Settings</h2>
-                <form onsubmit="changeAdminPinDirectly(event)" class="space-y-3">
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Current Admin PIN</label>
-                    <input id="currentAdminPinInput" type="password" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">New Admin PIN</label>
-                    <input id="directNewAdminPinInput" type="password" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl" />
-                  </div>
-                  <button type="submit" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800">
-                    Update Admin PIN
-                  </button>
-                </form>
+                <h2 class="text-lg font-extrabold text-slate-900">Admin Security</h2>
+                <p>Manage Google account security in your Google Account settings.</p>
               </div>
             </div>
           </div>
@@ -4497,7 +3616,7 @@
                 <button type="button" onclick="pushPortalDataToCloud(true)" id="cloudStatusBadge" class="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-extrabold hover:bg-emerald-100">
                   Cloud: ${state.cloudSyncStatus}
                 </button>
-                <button onclick="state.isAdminAuthenticated = false; renderApp(true);" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
+                <button onclick="signOutSecure();" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold hover:bg-slate-200">
                   Lock Admin Panel
                 </button>
               </div>
@@ -4581,9 +3700,7 @@
     // 8. MAIN RENDER LOOP
     // =========================================================================
     function renderApp(skipSave = false) {
-      if (!skipSave) {
-        savePortalData(false);
-      }
+      if (role) { const p=buildSerializablePayload(); applyParsedPortalPayload(p); }
       const root = document.getElementById("root");
       if (!root) return;
 
@@ -4626,20 +3743,7 @@
       }
     }
 
-    window.addEventListener("DOMContentLoaded", () => {
-      initThemeMode();
-      loadPortalData();
-      initEmailJsSafe();
-      initFirebaseRealtimeDb();
-      renderApp(true);
-      attachFirebaseRealtimeListeners();
-    });
-
-    window.addEventListener("focus", () => {
-      if (!firebaseListenersAttached) {
-        attachFirebaseRealtimeListeners();
-      }
-    });
+    window.addEventListener("DOMContentLoaded",()=>{initThemeMode();renderApp(true);initSecure().catch(()=>showToast("Authentication initialization failed","error"));});
   </script>
 </body>
 
