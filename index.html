@@ -219,6 +219,7 @@
   <!-- Toast Notification -->
   <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-3 rounded-xl shadow-xl border border-slate-700 no-print"></div>
 
+  <script src="learning.js"></script>
   <script>
     // =========================================================================
     // 1. CONFIGURATION & INITIAL DATA
@@ -377,6 +378,7 @@
     // 2. GOOGLE FIREBASE REALTIME DATABASE AUTO-SYNC & LOCAL CACHE
     // =========================================================================
     const ROOT = 'shiv_classes_v2';
+    const ADMIN_UID = 'vsBclsRnVlSidsWU8JEzcYE2BxB2';
     const ADMIN_EMAIL = 'shivamrajput1572@gmail.com';
     let firebaseDb, auth, role = null, generation = 0, idleTimer, busy = false;
     let listeners = [];
@@ -395,7 +397,7 @@
     function applyParsedPortalPayload(p) {
       p=clean(p); state.students=list(p.students); state.attendance=p.attendance||{}; state.weeklyTests=list(p.weeklyTests); state.omrMocks=list(p.omrMocks); state.notices=list(p.notices); state.signatureDataUrl=p.signatureDataUrl||'';
     }
-    function clearPrivate() { listeners.forEach(([r,f])=>r.off('value',f)); listeners=[]; clearTimeout(idleTimer); role=null; state.isAdminAuthenticated=false; state.loggedInStudentId=null; state.students=[]; state.attendance={}; state.weeklyTests=[]; state.omrMocks=[]; state.signatureDataUrl=''; state.deletedStudentStack=[]; state.otpRequests=[]; state.editingStudentId=null; state.editingTestId=null; state.editingOmrId=null; document.getElementById('modalBody').replaceChildren(); document.getElementById('printOnlyArea').replaceChildren(); closeModal(); }
+    function clearPrivate() { if(window.resetLearning) resetLearning(); listeners.forEach(([r,f])=>r.off('value',f)); listeners=[]; clearTimeout(idleTimer); role=null; state.isAdminAuthenticated=false; state.loggedInStudentId=null; state.students=[]; state.attendance={}; state.weeklyTests=[]; state.omrMocks=[]; state.signatureDataUrl=''; state.deletedStudentStack=[]; state.otpRequests=[]; state.editingStudentId=null; state.editingTestId=null; state.editingOmrId=null; document.getElementById('modalBody').replaceChildren(); document.getElementById('printOnlyArea').replaceChildren(); closeModal(); }
     function watch(path, fn) { const r=firebaseDb.ref(path); const f=s=>fn(s.val()); listeners.push([r,f]); r.on('value',f,()=>showToast('Database permission denied','error')); }
     function updateCloudStatusBadge(label) {state.cloudSyncStatus=label;}
     function adminActive() {return role==='admin' && !!auth.currentUser;}
@@ -420,7 +422,7 @@
         if(!user)return;
         try {
           const token=await user.getIdTokenResult();if(g!==generation)return;
-          if(user.email===ADMIN_EMAIL && user.emailVerified && token.signInProvider==='google.com'){
+          if(user.uid===ADMIN_UID && user.email===ADMIN_EMAIL && user.emailVerified && ['google.com','password'].includes(token.signInProvider)){
             const snap=await firebaseDb.ref(ROOT+'/admin').once('value');if(g!==generation)return;role='admin';state.isAdminAuthenticated=true;applyParsedPortalPayload(snap.val()||{});state.activeView='admin';
           }else{
             const snap=await firebaseDb.ref(ROOT+'/accounts/'+user.uid).once('value');if(g!==generation)return;const id=snap.val();if(typeof id!=='string'||!/^SC[0-9]+$/.test(id))throw Error('Account not assigned');
@@ -724,6 +726,7 @@
     // 3. NAVIGATION & AUTH ACTIONS
     // =========================================================================
     function setView(viewName) {
+      if(window.speechSynthesis) speechSynthesis.cancel();
       state.activeView = viewName;
       if (viewName !== "entrance") state.selectedExamId = null;
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -739,6 +742,8 @@
     function logoutStudent(){return signOutSecure();}
     async function handleAdminUnlock(e){e.preventDefault();if(busy||!auth)return;busy=true;try{const provider=new firebase.auth.GoogleAuthProvider();provider.setCustomParameters({prompt:'select_account'});await auth.signInWithPopup(provider);}catch(e){showToast('Google sign in failed','error');}finally{busy=false;}}
 
+    async function adminPasswordLogin(e){e.preventDefault();if(busy||!auth)return;const f=e.target;const id=f.elements.adminId.value.trim().toUpperCase(), pass=f.elements.adminPassword.value;f.elements.adminPassword.value='';if(id!=='SCADMIN001'){showToast('Sign in failed','error');return;}busy=true;try{await auth.signInWithEmailAndPassword(ADMIN_EMAIL,pass);}catch(err){showToast('Sign in failed','error');}finally{busy=false;}}
+    async function linkAdminPassword(e){e.preventDefault();if(busy||!adminActive()||auth.currentUser.uid!==ADMIN_UID)return;const f=e.target,p=f.elements.newPassword.value,c=f.elements.confirmPassword.value;f.reset();if(p.length<16||p!==c){showToast('Use matching passwords of at least 16 characters','error');return;}busy=true;const u=auth.currentUser;try{if(u.providerData.some(x=>x.providerId==='password'))throw Error('Already linked');await u.reauthenticateWithPopup(new firebase.auth.GoogleAuthProvider());if(auth.currentUser!==u||!adminActive())throw Error('Session changed');await u.linkWithCredential(firebase.auth.EmailAuthProvider.credential(ADMIN_EMAIL,p));showToast('Password linked. Sign out and test after publishing rules.','success');renderApp(true);}catch(err){showToast('Link failed: '+(err.code||'check account or existing provider'),'error');}finally{busy=false;}}
     function setAdminTopic(topic) {
       state.adminTopic = topic;
       if (topic !== "students") state.editingStudentId = null;
@@ -2126,6 +2131,7 @@
     function renderNavbar() {
       const navItems = [
         { id: "home", label: "Home" },
+        { id: "learning", label: "Learning Zone" },
         { id: "entrance", label: "Entrance Exams" },
         { id: "demo", label: "Book Demo" },
         { id: "about", label: "About & Author" },
@@ -2147,7 +2153,7 @@
               </div>
             </button>
 
-            <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <nav class="flex flex-wrap items-center gap-1.5 sm:gap-2"><a href="Shiv-Classes.apk" download class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">↓ Download App</a>
               ${navItems.map(item => {
                 const active = state.activeView === item.id;
                 const isCta = item.id === "demo";
@@ -2881,10 +2887,10 @@
               <div class="text-center space-y-1">
                 <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Restricted Access</span>
                 <h1 class="text-2xl font-black text-slate-900">Admin Panel</h1>
-                <p class="text-xs text-slate-500">Sign in using the authorized Google account.</p>
+                <p class="text-xs text-slate-500">Sign in using Google or your Admin ID.</p>
               </div>
 
-              <form onsubmit="handleAdminUnlock(event)"><button class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Continue with Google</button></form>
+              <form onsubmit="handleAdminUnlock(event)"><button class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Continue with Google</button></form><div class="text-center text-xs text-slate-500">OR</div><form onsubmit="adminPasswordLogin(event)" class="space-y-3"><label class="block text-xs font-bold">Admin ID<input name="adminId" autocomplete="username" required class="block w-full border rounded-xl p-3" placeholder="Admin ID"></label><label class="block text-xs font-bold">Password<input name="adminPassword" type="password" autocomplete="current-password" required class="block w-full border rounded-xl p-3"></label><button class="w-full py-3 rounded-xl bg-indigo-600 text-white font-bold">Login as Admin</button></form>
             </div>
           </section>
         `;
@@ -3706,6 +3712,9 @@
 
       let mainContent = "";
       switch (state.activeView) {
+        case "learning":
+          mainContent = renderLearning();
+          break;
         case "entrance":
           mainContent = renderEntranceExamsPage();
           break;
@@ -3733,6 +3742,7 @@
       root.innerHTML = `
         <div class="min-h-screen flex flex-col">
           ${renderNavbar()}
+          ${state.activeView==='admin' && adminActive() && auth.currentUser.uid===ADMIN_UID && !auth.currentUser.providerData.some(x=>x.providerId==='password') ? `<section class="max-w-xl mx-auto w-full p-4"><form onsubmit="linkAdminPassword(event)" class="bg-white border border-slate-200 rounded-2xl p-4 space-y-2"><h2 class="font-bold">Set Admin Password (one time)</h2><p class="text-xs">Google reauthentication required. Minimum 16 characters.</p><input name="newPassword" type="password" autocomplete="new-password" minlength="16" required placeholder="New password" class="w-full border rounded-xl p-2"><input name="confirmPassword" type="password" autocomplete="new-password" minlength="16" required placeholder="Confirm password" class="w-full border rounded-xl p-2"><button class="bg-indigo-600 text-white rounded-xl p-2 font-bold">Link password</button></form></section>` : ''}
           <main class="flex-1">${mainContent}</main>
           ${renderFooter()}
         </div>
