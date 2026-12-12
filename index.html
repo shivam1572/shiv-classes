@@ -423,7 +423,7 @@
         watch(ROOT+'/public/thoughts',v=>{thoughts=list(v).filter(t=>t&&typeof t.text==='string'&&typeof t.author==='string'&&/^[a-zA-Z0-9-]+$/.test(t.id));renderApp(true);});
         if(!user)return;
         try {
-          const token=await user.getIdTokenResult(true); if(g!==generation)return;  console.log('Admin Verification', {   uidMatch: user.uid === ADMIN_UID,   emailMatch: user.email === ADMIN_EMAIL,   emailVerified: user.emailVerified,   tokenEmailVerified: token.claims.email_verified,   provider: token.signInProvider });
+          if (   user.uid === ADMIN_UID &&   user.email === ADMIN_EMAIL &&   !user.emailVerified ) {   try {     await user.sendEmailVerification();     console.log('Admin verification email sent.');     alert('Verification link sent to your registered email. Please verify your email and login again.');   } catch (err) {     console.error('Email verification failed:', err.code);   } }  const token=await user.getIdTokenResult(true); if(g!==generation)return;  console.log('Admin Verification', {   uidMatch: user.uid === ADMIN_UID,   emailMatch: user.email === ADMIN_EMAIL,   emailVerified: user.emailVerified,   tokenEmailVerified: token.claims.email_verified,   provider: token.signInProvider });
           if(user.uid===ADMIN_UID && user.email===ADMIN_EMAIL && user.emailVerified && ['google.com','password'].includes(token.signInProvider)){
             const snap=await firebaseDb.ref(ROOT+'/admin').once('value');if(g!==generation)return;role='admin';state.isAdminAuthenticated=true;applyParsedPortalPayload(snap.val()||{});state.activeView='admin';
           }else{
