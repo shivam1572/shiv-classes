@@ -1,11 +1,10 @@
-
 {
-  "id": "/shiv-classes/",
+  "id": "./",
   "name": "Shiv Classes",
   "short_name": "Shiv Classes",
   "description": "Official Shiv Classes Student and Admin Portal",
-  "start_url": "/shiv-classes/",
-  "scope": "/shiv-classes/",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
   "background_color": "#F8FAFC",
@@ -20,22 +19,6 @@
       "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
-    }
-  ],
-  "screenshots": [
-    {
-      "src": "screenshots/home.png",
-      "sizes": "1343x627",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Shiv Classes Home Page"
-    },
-    {
-      "src": "screenshots/login.png",
-      "sizes": "1363x631",
-      "type": "image/png",
-      "form_factor": "wide",
-      "label": "Shiv Classes Login Page"
     }
   ]
 }
