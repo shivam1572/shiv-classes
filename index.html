@@ -421,8 +421,8 @@
       if(!adminActive()) return;
       const p=buildSerializablePayload(), views={};
       for(const st of p.students) { if(!/^SC[0-9]+$/.test(st.id)) throw Error('Invalid student ID'); const attendance={}; for(const [d,records] of Object.entries(p.attendance)) if(records[st.id]) attendance[d]={[st.id]:records[st.id]}; views[st.id]={students:[st],attendance,weeklyTests:p.weeklyTests.filter(t=>t.studentId===st.id),omrMocks:p.omrMocks.filter(t=>t.studentId===st.id),notices:p.notices.filter(n=>noticeMatches(n,st))}; }
-      try { await firebaseDb.ref(ROOT).update({admin:p,views,'public/notices':p.notices.filter(isPublicNotice)}); updateCloudStatusBadge('Saved'); if(manual) showToast('Saved securely','success'); }
-      catch(e){updateCloudStatusBadge('Save failed');showToast('Save failed — check connection and rules','error');}
+      try { await firebaseDb.ref(ROOT).update({admin:p,views,'public/notices':p.notices.filter(isPublicNotice)}); updateCloudStatusBadge('Saved'); if(manual) showToast('Saved securely','success'); return true; }
+      catch(e){updateCloudStatusBadge('Save failed');showToast('Save failed — check connection and rules','error');return false;}
     }
     function pushFirebaseNode(){return pushPortalDataToCloud();}
     function savePortalData(){ /* no implicit writes on render */ }
@@ -923,9 +923,9 @@ async function v6SubmitEmailChange(event) {
       }
     }
 
-    function saveStudentRecord(e) {
-      if(!adminActive()) return;
+    async function saveStudentRecord(e) {
       e.preventDefault();
+      if(!adminActive()||busy) return;
       const name = document.getElementById("stuName").value.trim();
       const fatherName = document.getElementById("stuFatherName").value.trim();
       const board = document.getElementById("stuBoard").value;
@@ -986,9 +986,14 @@ async function v6SubmitEmailChange(event) {
           feeStatus: cycle.autoStatus,
           feeRemark: cycle.monthCompleted ? "1 month completed; fee pending" : "Current month running (No advance fee)"
         };
-        state.students.unshift(newStudentObj);
-        pushFirebaseNode(`students/${newId}`, newStudentObj);
-        showToast(`Enrolled ${name} (${board}) with Auto ID ${newId} & synced live.`, "success");
+        busy=true;const g=generation;
+        try { await v6RecentAdmin(); if(g!==generation||!adminActive())return;
+          state.students.unshift(newStudentObj);
+          const saved=await pushPortalDataToCloud();
+          if(saved!==true)throw Error('Academic save failed; check saved record before retrying');
+          if(g!==generation||!adminActive())return;
+          renderApp(true);await v6CreateSavedAccount(newId);
+        }catch(err){if(g===generation&&adminActive())showToast('Student '+newId+': '+err.message+' — check account status before retrying.','error');}finally{busy=false;}return;
       }
       renderApp(true);
     }
@@ -3917,12 +3922,13 @@ async function v6SubmitEmailChange(event) {
     async function v4Api(endpoint,body){const u=auth.currentUser;if(!u)throw Error('Sign in required');const t=await u.getIdToken();const r=await fetch('https://shiv-classes-backend.netlify.app/.netlify/functions/'+endpoint,{method:body===null?'GET':'POST',headers:{Authorization:'Bearer '+t,...(body===null?{}:{'Content-Type':'application/json'})},...(body===null?{}:{body:JSON.stringify(body)}),cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
     function v4Activation(){return `<section class="max-w-xl mx-auto p-4"><form onsubmit="v4Change(event)" class="bg-white border rounded-2xl p-4 space-y-3"><h2 class="font-bold">Set your password</h2><p>Use at least 12 characters. Sign in again after changing it.</p><input name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required class="w-full border rounded-xl p-2" placeholder="New password"><input name="confirm" type="password" autocomplete="new-password" required class="w-full border rounded-xl p-2" placeholder="Confirm password"><button class="bg-indigo-600 text-white rounded-xl p-2">Save password</button><button type="button" onclick="signOutSecure()" class="p-2">Sign out</button></form></section>`;}
     async function v4Change(e){e.preventDefault();if(busy)return;const f=e.target,p=f.elements.password.value,c=f.elements.confirm.value;f.reset();if(p!==c){showToast('Passwords do not match','error');return;}busy=true;try{await v4Api('manage-student-auth',{action:'change',password:p});await signOutSecure();showToast('Password changed. Wait 3 seconds and sign in again.','success');}catch(err){showToast(err.message,'error');}finally{busy=false;}}
-    function v4AdminPanel(){return `<section class="max-w-5xl mx-auto p-4 w-full"><form id="v6AccountForm" onsubmit="v4Manage(event)" class="bg-white border rounded-2xl p-4 space-y-2"><h2 class="font-bold">Student account management</h2><p class="text-xs">Save academic record first. Recent admin sign-in required for changes.</p><input name="id" required pattern="SC[0-9]{3,13}" placeholder="Student ID" class="border rounded-xl p-2"><select name="action" class="border rounded-xl p-2"><option value="preflight">Check account</option><option value="stage">Create account + temporary password</option><option value="enable">Enable account (keep password)</option><option value="recover">Recover interrupted operation (after 10 minutes)</option><option value="reset">Reset temporary password</option><option value="disable">Disable account</option></select><button class="bg-indigo-600 text-white rounded-xl p-2">Run</button></form></section>`;}
-    async function v4Manage(e){e.preventDefault();if(busy||!adminActive())return;const f=e.target,id=f.elements.id.value.trim(),action=f.elements.action.value;if(action!=='preflight'&&!(await v6Confirm('Confirm '+action,'Student ID: '+id)))return;if(busy||!adminActive())return;busy=true;const g=generation;try{const d=await v4Api(['preflight','stage'].includes(action)?'create-student-account':'manage-student-auth',['preflight','stage'].includes(action)?{studentId:id,mode:action}:{studentId:id,action});if(g!==generation||!adminActive())return;v6AccountResult(d,action);}catch(err){showToast(err.message,'error');}finally{busy=false;}}
+    function v4AdminPanel(){return `<section class="max-w-5xl mx-auto p-4 w-full"><form id="v6AccountForm" onsubmit="v4Manage(event)" class="bg-white border rounded-2xl p-4 space-y-2"><h2 class="font-bold">Student account management</h2><p class="text-xs">Save academic record first. Recent admin sign-in required for changes.</p><button type="button" class="v6secondary" onclick="v6PendingAccounts()">Create All Pending Accounts</button><input name="id" required pattern="SC[0-9]{3,13}" placeholder="Student ID" class="border rounded-xl p-2"><select name="action" class="border rounded-xl p-2"><option value="preflight">Check account</option><option value="stage">Create account + temporary password</option><option value="enable">Enable account (keep password)</option><option value="recover">Recover interrupted operation (after 10 minutes)</option><option value="reset">Reset temporary password</option><option value="disable">Disable account</option></select><button class="bg-indigo-600 text-white rounded-xl p-2">Run</button></form></section>`;}
+    async function v4Manage(e){e.preventDefault();if(busy||!adminActive())return;const f=e.target,id=f.elements.id.value.trim(),action=f.elements.action.value;if(action!=='preflight'&&!(await v6Confirm('Confirm '+action,'Student ID: '+id)))return;if(busy||!adminActive())return;busy=true;const g=generation;try{if(action!=='preflight')await v6RecentAdmin();const d=await v4Api(['preflight','stage'].includes(action)?'create-student-account':'manage-student-auth',['preflight','stage'].includes(action)?{studentId:id,mode:action}:{studentId:id,action});if(g!==generation||!adminActive())return;v6AccountResult(d,action);}catch(err){showToast(err.message,'error');}finally{busy=false;}}
 
     window.addEventListener("DOMContentLoaded",()=>{initThemeMode();renderApp(true);initSecure().catch(()=>showToast("Authentication initialization failed","error"));});
   </script>
 <script src="v6-polish.js"></script>
+<script src="account-upgrade.js"></script>
 <script src="v6-fullscreen.js" defer></script></body>
 
 <script>
